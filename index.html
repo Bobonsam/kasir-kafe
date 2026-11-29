@@ -468,6 +468,27 @@
     background:#fdf3e0; border:1px solid #e5cf9f; color:#8a5a12; border-radius:12px;
     padding:10px 12px; font-size:13px; font-weight:600; margin-bottom:12px; text-align:left;
   }
+
+  /* ---------- v2.9: kunci sesi (keluar/masuk) + putuskan perangkat ----------
+     Tombol gembok ringkas di header untuk mengunci sekali ketuk di akhir
+     shift; tombol teks redup "Putuskan perangkat ini" di layar kunci mode
+     Masuk Kembali. Keduanya gaya kafe (karamel di atas espresso/krem). */
+  .lockbtn{
+    margin-left:auto; width:48px; height:48px; flex:0 0 auto; border-radius:14px;
+    border:1px solid rgba(232,176,110,.55); background:rgba(255,247,234,.12);
+    color:var(--cream); font-size:20px; line-height:1; cursor:pointer;
+    display:flex; align-items:center; justify-content:center;
+    transition:transform .15s ease, background .15s ease;
+  }
+  .lockbtn:hover{background:rgba(255,247,234,.22);}
+  .lockbtn:active{transform:scale(.94);}
+  .locktextbtn{
+    display:block; width:100%; margin-top:16px; padding:14px 8px; min-height:48px;
+    background:none; border:none; cursor:pointer; font-family:inherit;
+    color:var(--muted); font-size:13px; font-weight:700;
+    text-decoration:underline; text-underline-offset:3px;
+  }
+  .locktextbtn:active{color:var(--red);}
   .successbox{
     background:#eafaf0; border:2px solid var(--green); border-radius:var(--radius); padding:14px; margin-top:14px; display:none;
   }
@@ -654,6 +675,7 @@
   <div class="syncbar">
     <span class="syncbadge solo" id="syncBadge">Satu Perangkat</span>
     <span class="syncmeta" id="syncMeta"></span>
+    <button class="lockbtn" id="btnLockHeader" type="button" title="Kunci aplikasi (keluar)" aria-label="Kunci aplikasi (keluar)">🔒</button>
   </div>
   <div class="omzet-bar">
     <div class="omzet-box"><div class="lbl">Omzet Hari Ini</div><div class="val" id="hdrOmzet">Rp0</div></div>
@@ -808,7 +830,10 @@
 
     <div class="setbox">
       <h3>🔒 Kunci Aplikasi</h3>
-      <p class="desc">Kode toko di atas adalah <b>kunci aplikasi ini</b>. Perangkat yang belum punya kode toko hanya melihat <b>layar kunci</b> — katalog dan data tidak termuat sama sekali. Karena itu tidak ada tombol keluar terpisah: selama kode tersimpan di perangkat ini, aplikasi langsung terbuka seperti biasa. Mengosongkan kode toko (lewat kotak Sinkronisasi di atas) akan mengunci perangkat ini lagi pada bukaan berikutnya.</p>
+      <p class="desc">Kode toko adalah <b>kunci aplikasi ini</b>. Tekan <b>Kunci Aplikasi (Keluar)</b> untuk mengunci perangkat ini kapan saja — misalnya saat pergantian shift atau selesai berjualan. Layar kunci tampil, katalog dan data <b>tidak dimuat sama sekali</b>, dan sinkron berhenti sampai kode toko dimasukkan lagi lewat tombol <b>Masuk</b> di layar kunci. Mengunci <b>tidak pernah menghapus data</b>. Tombol gembok 🔒 di bagian atas aplikasi melakukan hal yang sama dengan sekali ketuk.</p>
+      <button class="btn btn-brown" id="btnLockApp">🔒 Kunci Aplikasi (Keluar)</button>
+      <p class="desc" style="margin-top:14px;"><b>Putuskan Perangkat</b> melepaskan perangkat ini dari toko: peran &amp; kode toko dihapus dari perangkat ini, lalu perangkat berperilaku seperti baru (hanya layar kunci). Data lokal — menu dan riwayat transaksi — <b>tetap tersimpan</b> di perangkat ini dan utuh bila perangkat dipasangkan lagi dengan kode yang sama.</p>
+      <button class="btn btn-ghost" id="btnDisconnect">Putuskan Perangkat</button>
     </div>
 
     <div class="setbox">
@@ -900,7 +925,8 @@
   </div>
 </div>
 
-<!-- Layar kunci aplikasi (v2.4) — tampil bila perangkat belum punya kode toko -->
+<!-- Layar kunci aplikasi (v2.4 + v2.9) — tampil bila perangkat belum punya
+     kode toko (mode pertama kali) atau dikunci sesi (mode Masuk Kembali) -->
 <div class="overlay" id="lockOverlay">
   <div class="lockbox">
     <div class="lockbrand">
@@ -911,6 +937,16 @@
       </div>
     </div>
     <div class="signrule light" aria-hidden="true"><span class="sr-line"></span><span class="sr-bean"></span><span class="sr-line"></span></div>
+
+    <div id="lockStepLogin" style="display:none;">
+      <h3>🔒 Masuk Kembali</h3>
+      <p>Perangkat ini dikunci. Masukkan <b>kode toko</b> untuk membuka kembali — katalog, riwayat, dan data lain tetap tersimpan aman di perangkat ini selama terkunci.</p>
+      <input id="lockLoginInput" class="codeinput" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="KODE TOKO">
+      <div class="pinerr" id="lockLoginErr"></div>
+      <button class="btn btn-primary" id="lockLoginBtn">Masuk</button>
+      <button class="locktextbtn" id="lockDisconnectBtn" type="button">Putuskan perangkat ini dari toko</button>
+      <p style="margin-top:2px; font-size:12px;">Memutuskan perangkat menghapus peran &amp; kode toko dari perangkat ini (data lokal tetap ada).</p>
+    </div>
 
     <div id="lockStepCode">
       <h3>🔒 Aplikasi Pribadi Toko</h3>
@@ -1033,6 +1069,7 @@ function seedState(){
   return {
     settings: { cafeName: DEFAULT_CAFE_NAME, pinHash: null, qrisImage: null },
     sync: { role: null, storeCode: null },
+    sessionLocked: false,
     menu: SEED_MENU.map(m => ({ id: uid(), ...m })),
     transactions: []
   };
@@ -1059,6 +1096,8 @@ function loadState(){
     // Migrasi v2.7: gambar QRIS (cadangan lama belum punya → null) + metode
     // pembayaran transaksi (transaksi lama tanpa metode = tunai).
     if(!("qrisImage" in s.settings)) s.settings.qrisImage = null;
+    // Migrasi v2.9: kunci sesi (perangkat lama belum punya → tidak terkunci).
+    if(!("sessionLocked" in s)) s.sessionLocked = false;
     s.transactions.forEach(t=>{ if(!t.origin) t.origin = "local"; if(!t.status) t.status = "local"; if(!t.metode) t.metode = "tunai"; });
     return s;
   }catch(e){
@@ -1073,10 +1112,13 @@ function saveState(){
   if(typeof maybePublishCatalog === "function") maybePublishCatalog();
 }
 
-/* Gerbang privasi (v2.4): perangkat tanpa kode toko = terkunci. Hanya layar
-   kunci yang boleh tampil; katalog/data tidak dirender dan sinkron tidak
-   dijalankan sampai ada kode toko. */
-function isLocked(){ return !(state.sync && state.sync.storeCode); }
+/* Gerbang privasi (v2.4 + v2.9): perangkat terkunci bila (a) belum punya
+   kode toko, ATAU (b) dikunci dengan sengaja lewat tombol Kunci Aplikasi
+   (state.sessionLocked). Hanya layar kunci yang boleh tampil; katalog/data
+   tidak dirender dan sinkron tidak dijalankan sampai dibuka lagi. Keadaan
+   tak konsisten (sessionLocked tanpa kode toko) diperlakukan sebagai
+   perangkat baru terkunci. */
+function isLocked(){ return !(state.sync && state.sync.storeCode) || !!state.sessionLocked; }
 
 /* ---------- helpers ---------- */
 const $ = id => document.getElementById(id);
@@ -1896,6 +1938,7 @@ $("btnImport").addEventListener("click", ()=>{
       if(!("role" in state.sync)) state.sync.role = null;
       if(!("storeCode" in state.sync)) state.sync.storeCode = null;
       if(!("qrisImage" in state.settings)) state.settings.qrisImage = null;
+      if(!("sessionLocked" in state)) state.sessionLocked = false;
       state.transactions.forEach(t=>{ if(!t.origin) t.origin = "local"; if(!t.status) t.status = "local"; if(!t.metode) t.metode = "tunai"; });
       saveState();
       if(typeof initSync === "function") initSync();
@@ -1924,6 +1967,35 @@ $("btnReset").addEventListener("click", ()=>{
   showTab("kasir");
   toast("Aplikasi direset seperti baru");
 });
+
+/* ---------- kunci sesi & putuskan perangkat (v2.9) ----------
+   Keluar/masuk yang disengaja untuk perangkat yang SUDAH berkode (v2.4
+   hanya mengunci perangkat tanpa kode). Mengunci = memasang bendera
+   persisten state.sessionLocked lalu muat ulang: gerbang init di kedua
+   skrip memperlakukan perangkat persis seperti terkunci v2.4 (tanpa
+   render data, tanpa koneksi MQTT). Data TIDAK pernah dihapus oleh
+   penguncian; keranjang di memori gugur sendiri karena muat ulang, dan
+   penjualan kasir yang belum ter-ACK tetap tersimpan & terkirim ulang
+   lewat mekanisme presence sesudah masuk kembali. */
+function lockApp(){
+  if(!confirm("Kunci aplikasi sekarang? Layar kunci akan tampil dan kode toko harus dimasukkan lagi untuk masuk. Data tidak dihapus.")) return;
+  state.sessionLocked = true;
+  saveState();
+  location.reload();
+}
+function disconnectDevice(){
+  if(!confirm("Putuskan perangkat ini dari toko? Peran & kode toko akan dihapus dari perangkat ini. Data lokal (menu & riwayat transaksi) TIDAK dihapus.")) return;
+  if(!confirm("Sekali lagi: sesudah diputuskan, perangkat ini hanya menampilkan layar kunci seperti perangkat baru, sampai dipasangkan lagi dengan kode toko. Lanjutkan?")) return;
+  // Hanya identitas sinkron yang dibersihkan — menu/transaksi lokal utuh.
+  state.sync.role = null;
+  state.sync.storeCode = null;
+  state.sessionLocked = false;
+  saveState();
+  location.reload();
+}
+$("btnLockHeader").addEventListener("click", lockApp);
+$("btnLockApp").addEventListener("click", lockApp);
+$("btnDisconnect").addEventListener("click", disconnectDevice);
 
 /* ---------- tab + gerbang PIN ---------- */
 const unlockedTabs = new Set();
@@ -2359,20 +2431,32 @@ $("btnSaveSync").addEventListener("click", ()=>{
   toast("Pengaturan sinkron disimpan ✅");
 });
 
-/* ---------- layar kunci aplikasi (v2.4) ----------
+/* ---------- layar kunci aplikasi (v2.4 + v2.9) ----------
    Gerbang privasi: repo GitHub Pages bersifat publik, jadi siapa pun yang
    menemukan tautan aplikasi hanya berhak melihat layar ini. Tanpa kode toko
    di perangkat: katalog/data TIDAK dirender (lihat gerbang init di skrip
    utama), sinkron TIDAK dijalankan, dan tidak ada data seed yang tertulis.
-   Dua jalan masuk:
+   Dua mode layar, dipilih dari keadaan perangkat:
+   (A) Perangkat BERKODE yang dikunci sesi (v2.9) → mode "Masuk Kembali":
+       satu kolom kode + tombol Masuk; kode ketikan (dinormalisasi) harus
+       SAMA PERSIS dengan kode tersimpan — cocok: kunci sesi dibuka, peran
+       tetap seperti tersimpan; tidak cocok: error, tetap terkunci, tidak
+       ada yang ditulis. Di mode ini ada jalan "Putuskan perangkat ini"
+       (teks redup, konfirmasi ganda) yang hanya membersihkan identitas
+       sinkron — data lokal tetap ada, perangkat lalu berperilaku baru.
+   (B) Perangkat TANPA kode → jalan pertama kali v2.4:
    (a) Masuk dengan Kode Toko — ketik kode (dinormalisasi seperti biasa),
        lalu pilih peran; Pemilik tanpa PIN lanjut ke pembuatan PIN.
    (b) Buat Toko Baru — pemilik pertama kali: kode dibuatkan, ditampilkan
        besar untuk disimpan, peran Pemilik, lalu pembuatan PIN.
-   Kedua jalan hanya MENEMPELKAN peran + kode ke state yang ada — data lokal
-   lama (menu/transaksi perangkat satu-perangkat v1) tidak pernah dihapus. */
+   Kedua jalan (B) hanya MENEMPELKAN peran + kode ke state yang ada — data
+   lokal lama (menu/transaksi perangkat satu-perangkat v1) tidak dihapus. */
 let lockPendingCode = null;
+function hasStoredCode(){
+  return !!(state.sync && normalizeStoreCode(state.sync.storeCode));
+}
 function showLockStep(n){
+  $("lockStepLogin").style.display = n === 0 ? "block" : "none";
   $("lockStepCode").style.display = n === 1 ? "block" : "none";
   $("lockStepRole").style.display = n === 2 ? "block" : "none";
   $("lockStepNew").style.display = n === 3 ? "block" : "none";
@@ -2380,12 +2464,15 @@ function showLockStep(n){
 function openLockScreen(){
   const nm = $("lockCafeName");
   if(nm) nm.textContent = state.settings.cafeName || DEFAULT_CAFE_NAME;
-  showLockStep(1);
+  // Berkode → Masuk Kembali; tanpa kode (termasuk keadaan tak konsisten
+  // sessionLocked tanpa kode) → jalan perangkat baru.
+  showLockStep(hasStoredCode() ? 0 : 1);
   $("lockOverlay").classList.add("show");
 }
 function finishUnlock(role){
   state.sync.role = role;
   state.sync.storeCode = lockPendingCode;
+  state.sessionLocked = false;
   saveState(); // penulisan pertama untuk perangkat baru; data lama utuh
   $("lockOverlay").classList.remove("show");
   document.body.classList.remove("locked");
@@ -2431,6 +2518,37 @@ $("lockCopyBtn").addEventListener("click", async ()=>{
 });
 $("lockNewContinue").addEventListener("click", ()=>finishUnlock("pemilik"));
 $("lockNewBack").addEventListener("click", ()=>showLockStep(1));
+
+/* ---------- masuk kembali (v2.9): buka kunci sesi perangkat berkode ----------
+   Kode ketikan dinormalisasi lalu dibandingkan dengan kode TERSIMPAN di
+   perangkat ini. Cocok → sessionLocked dibersihkan dan aplikasi masuk
+   dengan peran yang tersimpan (gerbang PIN tab Menu/Pengaturan tetap
+   berlaku seperti biasa). Tidak cocok → error, tetap terkunci, dan TIDAK
+   ada penulisan state sama sekali. */
+function finishLogin(){
+  state.sessionLocked = false;
+  saveState();
+  $("lockLoginInput").value = "";
+  $("lockLoginErr").textContent = "";
+  $("lockOverlay").classList.remove("show");
+  document.body.classList.remove("locked");
+  renderHeader(); renderQuickCash(); renderKasir(); renderRiwayat(); renderFotoPreview();
+  renderSyncUI(); initSync();
+  toast("Selamat datang kembali 🔓");
+}
+$("lockLoginBtn").addEventListener("click", ()=>{
+  const stored = normalizeStoreCode(state.sync ? state.sync.storeCode : null);
+  if(!stored){ showLockStep(1); return; } // tak konsisten → mode perangkat baru
+  const typed = normalizeStoreCode($("lockLoginInput").value);
+  if(!typed || typed !== stored){
+    $("lockLoginErr").textContent = "Kode toko tidak cocok dengan kode yang tersimpan di perangkat ini. Periksa lagi, lalu coba kembali.";
+    return;
+  }
+  $("lockLoginErr").textContent = "";
+  finishLogin();
+});
+$("lockLoginInput").addEventListener("keydown", e=>{ if(e.key === "Enter") $("lockLoginBtn").click(); });
+$("lockDisconnectBtn").addEventListener("click", ()=>disconnectDevice());
 
 /* ---------- init sinkron ---------- */
 if(isLocked()){
