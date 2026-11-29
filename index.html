@@ -195,32 +195,74 @@
     outline:none; border-color:var(--caramel);
     box-shadow:0 0 0 3px rgba(201,123,45,.18);
   }
-  .quickcash{display:flex; flex-wrap:wrap; gap:8px; margin-top:8px;}
+  /* ===== v2.8 PANEL PEMBAYARAN ala layar kasir Indomaret =====
+     Pola yang dipinjam: total RAKSASA mendominasi panel, metode bayar
+     berupa ubin BESAR yang tak ambigu, pecahan cepat dalam grid rapi,
+     satu aksi berikutnya selalu jelas. BUKAN merek/livery Indomaret —
+     identitas tetap kafe Delobby 27 (palet espresso/karamel v2.5).
+     Murni presentasi: struktur data & alur v2.7 tidak berubah. */
+
+  /* total belanja: elemen paling dominan di panel (tampilan POS) */
+  .totalbig{
+    margin-top:14px; padding:13px 16px 15px; border-radius:16px; text-align:right;
+    background:linear-gradient(160deg,#4a2f1a, var(--espresso));
+    box-shadow:inset 0 1px 0 rgba(255,247,234,.14), 0 8px 20px rgba(43,26,18,.22);
+  }
+  .totalbig .tb-top{display:flex; justify-content:space-between; align-items:baseline; gap:10px;}
+  .totalbig .tb-label{font-size:12px; font-weight:800; letter-spacing:.16em; text-transform:uppercase; color:var(--caramel-soft); text-align:left;}
+  .totalbig .tb-meta{font-size:13px; font-weight:600; color:rgba(255,247,234,.72); white-space:nowrap;}
+  .totalbig .tb-val{font-family:var(--font-display); font-size:46px; font-weight:900; color:#ffe9bd; line-height:1.05; margin-top:2px;}
+
+  /* metode pembayaran (v2.7, ubin v2.8): dua ubin BESAR berdampingan */
+  .paymethod{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+  .pm-btn{
+    position:relative; min-height:86px; padding:11px 12px; border-radius:16px; cursor:pointer;
+    border:2.5px solid #e3d0ab; background:var(--cream); color:var(--brown);
+    font-family:inherit; text-align:left;
+    display:flex; flex-direction:column; align-items:flex-start; justify-content:center; gap:1px;
+    transition:background .15s ease, transform .15s ease, border-color .15s ease, box-shadow .15s ease;
+  }
+  .pm-btn:active{transform:scale(.97);}
+  .pm-btn .pm-ic{font-size:27px; line-height:1.15;}
+  .pm-btn .pm-name{font-size:19px; font-weight:900; letter-spacing:.05em; color:var(--espresso); line-height:1.15;}
+  .pm-btn .pm-sub{font-size:12px; font-weight:600; color:var(--muted); line-height:1.3;}
+  .pm-btn .pm-check{
+    position:absolute; top:8px; right:8px; width:24px; height:24px; border-radius:50%;
+    background:var(--caramel); color:#fff; font-size:14px; font-weight:900; line-height:1;
+    display:none; align-items:center; justify-content:center;
+    box-shadow:0 2px 6px rgba(201,123,45,.45);
+  }
+  .pm-btn.on{
+    border-color:var(--caramel);
+    background:linear-gradient(165deg,#fdf3df,#f6e2bd);
+    box-shadow:0 6px 16px rgba(201,123,45,.28);
+  }
+  .pm-btn.on .pm-check{display:flex;}
+
+  /* pecahan cepat: grid sama rata — Uang Pas selebar baris, lalu 2×2 */
+  .quickcash{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px;}
   .qc{
     border:1.5px solid #d9c39c; background:var(--cream); color:var(--brown);
-    padding:11px 14px; min-height:48px; border-radius:999px; font-weight:700; font-size:14px; cursor:pointer;
+    min-height:52px; padding:10px 8px; border-radius:12px; font-family:inherit;
+    font-weight:800; font-size:15px; cursor:pointer; text-align:center;
+    display:flex; align-items:center; justify-content:center;
     transition:background .15s ease, transform .15s ease;
   }
   .qc:active{background:var(--cream2); transform:scale(.96);}
-  .totalrow{display:flex; justify-content:space-between; align-items:center; margin-top:14px; padding-top:13px; border-top:2px solid var(--cream2);}
-  .totalrow .t{font-size:15px; font-weight:700; color:var(--brown); text-transform:uppercase; letter-spacing:.6px;}
-  .totalrow .v{font-family:var(--font-display); font-size:29px; font-weight:900; color:var(--espresso);}
-  .kembalian{margin-top:8px; font-size:17px; font-weight:800; color:var(--green); text-align:right; min-height:23px;}
-  .kembalian.kurang{color:var(--red);}
+  .qc[data-qc="pas"]{grid-column:1 / -1; background:#fdf3df; border-color:var(--caramel-soft); color:var(--accent-ink);}
 
-  /* metode pembayaran (v2.7): pilihan tersegmentasi Tunai | QRIS */
-  .paymethod{display:flex; gap:8px;}
-  .pm-btn{
-    flex:1; min-height:52px; padding:12px 10px; border-radius:14px; cursor:pointer;
-    border:2px solid #e3d0ab; background:var(--cream); color:var(--brown);
-    font-size:17px; font-weight:800;
-    transition:background .15s ease, transform .15s ease, border-color .15s ease, color .15s ease;
+  /* kembalian: strip menonjol hanya saat berisi (tunai cukup / kurang /
+     catatan QRIS) — kosong berarti tidak ada strip sama sekali */
+  .kembalian{font-size:17px; font-weight:800; color:var(--green); text-align:right;}
+  .kembalian:not(:empty){
+    margin-top:10px; padding:11px 14px; border-radius:12px; font-size:19px;
+    background:#eafaf0; border:1.5px solid #bfe6cf;
   }
-  .pm-btn:active{transform:scale(.97);}
-  .pm-btn.on{
-    background:linear-gradient(160deg,#4a2f1a, var(--espresso)); color:#fff7ea; border-color:var(--espresso);
-    box-shadow:0 5px 14px rgba(43,26,18,.25);
-  }
+  .kembalian.kurang{color:var(--red);}
+  .kembalian.kurang:not(:empty){background:#fdeeee; border-color:#f0c4c4;}
+
+  /* tombol bayar utama di panel: lebih besar, satu aksi yang jelas */
+  .cartbox #btnBayar{min-height:58px; font-size:19px;}
 
   /* lencana metode di kartu transaksi */
   .badgerow{display:flex; flex-wrap:wrap; gap:6px; align-items:center;}
@@ -245,8 +287,11 @@
     padding:22px 16px; font-size:15px; line-height:1.45;
   }
   .qrisbox .qtotlbl{margin-top:14px; font-size:13px; font-weight:700; color:var(--brown); text-transform:uppercase; letter-spacing:.6px;}
-  .qrisbox .qtotal{font-family:var(--font-display); font-size:40px; font-weight:900; color:var(--espresso); line-height:1.1;}
+  .qrisbox .qtotal{font-family:var(--font-display); font-size:52px; font-weight:900; color:var(--espresso); line-height:1.1;}
   .qrisbox .qnote{margin:6px 0 2px; color:var(--muted); font-size:13px; line-height:1.45;}
+  /* v2.8: tombol overlay QRIS menyelaraskan bahasa panel pembayaran —
+     besar dan tak ambigu (konfirmasi vs batal) */
+  .qrisbox .btn{min-height:60px; font-size:19px; padding:18px 16px;}
 
   /* pratinjau kode QRIS di Pengaturan */
   .qrissbox{
@@ -513,10 +558,13 @@
       inset 0 1px 0 rgba(255,255,255,.65),
       inset 0 26px 34px -24px rgba(232,176,110,.55);
   }
-  .totalrow{
-    border-top:none; margin:14px -4px 0; padding:11px 10px 4px; border-radius:12px;
-    background:linear-gradient(180deg, rgba(232,176,110,.18), rgba(232,176,110,.05));
-    box-shadow:inset 0 1px 0 rgba(201,123,45,.35);
+  /* v2.8: sorotan lampu hangat kini jatuh ke tampilan total POS (.totalbig
+     menggantikan .totalrow lama) */
+  .totalbig{
+    box-shadow:
+      inset 0 1px 0 rgba(255,247,234,.14),
+      inset 0 26px 34px -24px rgba(232,176,110,.45),
+      0 8px 20px rgba(43,26,18,.22);
   }
 
   /* aksen papan tulis pada kotak omzet & garis rambut karamel di tabbar */
@@ -555,6 +603,8 @@
       grid-area:cart; position:sticky; top:208px;
       max-height:calc(100vh - 298px); overflow-y:auto;
     }
+    /* v2.8: total POS lebih besar lagi di panel desktop 400px */
+    .totalbig .tb-val{font-size:54px;}
     .cardphoto{height:144px;}
 
     /* Riwayat: ringkasan melebar di atas, laporan di kiri, masuk+transaksi di kanan */
@@ -624,11 +674,15 @@
         <label for="mejaInput">Nomor Meja (opsional)</label>
         <input id="mejaInput" type="text" inputmode="text" placeholder="cth: 5" autocomplete="off">
       </div>
+      <div class="totalbig">
+        <div class="tb-top"><span class="tb-label">Total Belanja</span><span class="tb-meta" id="cartMeta">Keranjang kosong</span></div>
+        <div class="tb-val" id="cartTotal">Rp0</div>
+      </div>
       <div class="field">
         <label>Metode Pembayaran</label>
         <div class="paymethod" id="payMethod">
-          <button type="button" class="pm-btn on" data-pm="tunai">💵 Tunai</button>
-          <button type="button" class="pm-btn" data-pm="qris">📱 QRIS</button>
+          <button type="button" class="pm-btn on" data-pm="tunai"><span class="pm-check" aria-hidden="true">✓</span><span class="pm-ic" aria-hidden="true">💵</span><span class="pm-name">TUNAI</span><span class="pm-sub">Uang pas / kembalian otomatis</span></button>
+          <button type="button" class="pm-btn" data-pm="qris"><span class="pm-check" aria-hidden="true">✓</span><span class="pm-ic" aria-hidden="true">📱</span><span class="pm-name">QRIS</span><span class="pm-sub">Pindai kode QRIS kafe</span></button>
         </div>
       </div>
       <div class="field" id="cashField">
@@ -636,7 +690,6 @@
         <input id="bayarInput" type="number" inputmode="numeric" min="0" placeholder="cth: 50000">
         <div class="quickcash" id="quickCash"></div>
       </div>
-      <div class="totalrow"><span class="t">TOTAL</span><span class="v" id="cartTotal">Rp0</span></div>
       <div class="kembalian" id="kembalianInfo"></div>
       <button class="btn btn-primary" id="btnBayar" disabled>Bayar / Selesai</button>
       <div class="successbox" id="successBox">
@@ -1131,6 +1184,9 @@ function renderCart(){
     }));
   }
   $("cartTotal").textContent = rp(cartTotal());
+  // v2.8: subbaris jumlah item yang tenang di tampilan total POS
+  const nItem = cartCount();
+  $("cartMeta").textContent = nItem ? nItem + " item" : "Keranjang kosong";
   renderPayState();
 }
 function renderQuickCash(){
