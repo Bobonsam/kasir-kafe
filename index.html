@@ -40,6 +40,16 @@
   }
   .omzet-box .lbl{font-size:11px; text-transform:uppercase; letter-spacing:.6px; opacity:.8;}
   .omzet-box .val{font-size:17px; font-weight:800;}
+  .syncbar{display:flex; align-items:center; gap:8px; margin-top:9px; flex-wrap:wrap;}
+  .syncbadge{font-size:11px; font-weight:800; padding:3px 9px; border-radius:999px; letter-spacing:.3px;}
+  .syncbadge.on{background:#2e7d4f; color:#fff;}
+  .syncbadge.off{background:#b3402e; color:#fff;}
+  .syncbadge.solo{background:rgba(255,250,240,.18); color:var(--cream); border:1px solid rgba(255,250,240,.35);}
+  .syncmeta{font-size:12px; opacity:.85;}
+  .statuschip{display:inline-block; font-size:12px; font-weight:800; padding:2px 9px; border-radius:999px; margin-top:4px;}
+  .statuschip.wait{background:#fdf3e0; color:#a96f35; border:1px solid #e5cf9f;}
+  .statuschip.sent{background:#eafaf0; color:#2e7d4f; border:1px solid #bfe6cf;}
+  .statuschip.in{background:#eef3fb; color:#33549e; border:1px solid #c3d2ee;}
   main{padding:14px 14px 6px; max-width:760px; margin:0 auto;}
   .view{display:none;}
   .view.active{display:block;}
@@ -209,6 +219,10 @@
 <header>
   <p class="cafe-name" id="hdrCafeName">Delobby 27</p>
   <div class="sub">Aplikasi Kasir Kafe</div>
+  <div class="syncbar">
+    <span class="syncbadge solo" id="syncBadge">Satu Perangkat</span>
+    <span class="syncmeta" id="syncMeta"></span>
+  </div>
   <div class="omzet-bar">
     <div class="omzet-box"><div class="lbl">Omzet Hari Ini</div><div class="val" id="hdrOmzet">Rp0</div></div>
     <div class="omzet-box"><div class="lbl">Transaksi Hari Ini</div><div class="val" id="hdrTxCount">0</div></div>
@@ -260,6 +274,11 @@
       <button class="btn btn-brown" id="btnCopyReport">📋 Salin Laporan</button>
     </div>
 
+    <div id="inboxSection" style="display:none;">
+      <h2 class="sec">📥 Penjualan Masuk (dari Kasir)</h2>
+      <div id="inboxList"></div>
+    </div>
+
     <h2 class="sec">Transaksi Hari Ini</h2>
     <div id="txList"></div>
   </section>
@@ -303,6 +322,26 @@
   <!-- ============ PENGATURAN (PIN) ============ -->
   <section class="view" id="view-pengaturan">
     <div class="setbox">
+      <h3>Sinkronisasi 2 Perangkat</h3>
+      <p class="desc">Hubungkan perangkat <b>Pemilik</b> dan perangkat <b>Kasir</b> dengan <b>kode toko</b> yang sama. Perubahan menu/harga/stok dari pemilik langsung tampil di kasir, dan setiap penjualan kasir terkirim ke pemilik. Kode toko bersifat rahasia — jangan dibagikan ke orang lain.</p>
+      <div class="field" style="margin-top:0;">
+        <label for="setRole">Peran Perangkat Ini</label>
+        <select id="setRole">
+          <option value="">Satu perangkat saja (tanpa sinkron)</option>
+          <option value="pemilik">👑 Pemilik</option>
+          <option value="kasir">🧾 Kasir</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="setStoreCode">Kode Toko (rahasia)</label>
+        <input id="setStoreCode" type="text" autocomplete="off" placeholder="cth: K7QX-9M2P-D4RT-8WZA" style="letter-spacing:1px;">
+      </div>
+      <button class="btn btn-ghost" id="btnGenCode">🎲 Buat Kode Baru</button>
+      <button class="btn btn-brown" id="btnSaveSync">Simpan &amp; Hubungkan</button>
+      <p class="desc" id="syncSetStatus" style="margin-top:8px;"></p>
+    </div>
+
+    <div class="setbox">
       <h3>Nama Kafe</h3>
       <p class="desc">Nama ini tampil di judul aplikasi, struk WhatsApp, dan laporan harian.</p>
       <div class="field" style="margin-top:0;">
@@ -331,7 +370,7 @@
 
     <div class="setbox">
       <h3>Cadangan Data (Backup)</h3>
-      <p class="desc">Unduh semua data (menu, stok, transaksi, pengaturan) sebagai berkas JSON, atau pulihkan dari berkas cadangan.</p>
+      <p class="desc">Unduh semua data (menu, stok, transaksi termasuk penjualan masuk dari kasir, pengaturan, peran perangkat &amp; kode toko) sebagai berkas JSON, atau pulihkan dari berkas cadangan.</p>
       <button class="btn btn-ghost" id="btnExport">⬇️ Unduh Cadangan (JSON)</button>
       <div class="field">
         <label for="importFile">Pulihkan dari Berkas Cadangan</label>
@@ -355,6 +394,27 @@
   <button data-tab="pengaturan"><span class="ic">⚙️</span>Pengaturan</button>
 </nav>
 
+<!-- Role / pairing overlay (pertama kali) -->
+<div class="overlay" id="roleOverlay">
+  <div class="pinbox">
+    <h3>Hubungkan 2 Perangkat</h3>
+    <p>Aplikasi ini bisa dipakai di dua perangkat: pemilik &amp; kasir, tersinkron otomatis. Perangkat ini dipakai sebagai apa?</p>
+    <div id="roleStep1">
+      <button class="btn btn-brown" id="rolePickOwner">👑 Saya Pemilik</button>
+      <button class="btn btn-brown" id="rolePickCashier">🧾 Saya Kasir</button>
+      <button class="btn btn-ghost" id="rolePickSolo">Pakai Satu Perangkat Saja</button>
+    </div>
+    <div id="roleStep2" style="display:none; text-align:left;">
+      <p id="roleStep2Desc" style="text-align:left;"></p>
+      <input id="roleCodeInput" type="text" autocomplete="off" placeholder="Kode toko" style="letter-spacing:1px; font-size:17px; text-align:left;">
+      <button class="btn btn-ghost" id="roleGenBtn">🎲 Buat Kode Baru</button>
+      <div class="pinerr" id="roleErr"></div>
+      <button class="btn btn-primary" id="roleSaveBtn">Simpan &amp; Hubungkan</button>
+      <button class="btn btn-ghost" id="roleBackBtn">Kembali</button>
+    </div>
+  </div>
+</div>
+
 <!-- PIN overlay -->
 <div class="overlay" id="pinOverlay">
   <div class="pinbox">
@@ -376,6 +436,23 @@
 const LS_KEY = "kasirKafeMandiri.v1";
 const DEFAULT_CAFE_NAME = "Delobby 27";
 const PIN_SALT = "kasirkafe::delobby27::";
+
+/* ================== KONFIGURASI SINKRONISASI 2 PERANGKAT ==================
+   Transport: MQTT over WebSocket via broker publik gratis (tanpa akun/kunci).
+   Broker bisa diganti lewat CONFIG ini, atau sementara lewat query ?broker=
+   (dipakai untuk pengujian lokal). */
+const CONFIG = {
+  MQTT_BROKER_URL: "wss://broker.emqx.io:8084/mqtt",
+  MQTT_LIB_URL: "https://unpkg.com/mqtt@5/dist/mqtt.min.js",
+  SYNC_TOPIC_ROOT: "kk"
+};
+function brokerUrl(){
+  try{
+    const q = new URLSearchParams(location.search).get("broker");
+    if(q) return q;
+  }catch(e){}
+  return CONFIG.MQTT_BROKER_URL;
+}
 
 const SEED_MENU = [
   // Kopi
@@ -404,11 +481,13 @@ function uid(){ return "id" + (++uidCounter).toString(36) + Math.floor(Math.rand
 function seedState(){
   return {
     settings: { cafeName: DEFAULT_CAFE_NAME, pinHash: null },
+    sync: { role: null, storeCode: null },
     menu: SEED_MENU.map(m => ({ id: uid(), ...m })),
     transactions: []
   };
 }
 
+const hadStoredState = !!localStorage.getItem(LS_KEY);
 let state = loadState();
 function loadState(){
   try{
@@ -417,6 +496,11 @@ function loadState(){
     const s = JSON.parse(raw);
     if(!s || !Array.isArray(s.menu) || !s.settings) throw new Error("bad state");
     if(!Array.isArray(s.transactions)) s.transactions = [];
+    // Migrasi v1 → v2: peran perangkat + kode toko + asal/status transaksi.
+    if(!s.sync || typeof s.sync !== "object") s.sync = { role: null, storeCode: null };
+    if(!("role" in s.sync)) s.sync.role = null;
+    if(!("storeCode" in s.sync)) s.sync.storeCode = null;
+    s.transactions.forEach(t=>{ if(!t.origin) t.origin = "local"; if(!t.status) t.status = "local"; });
     return s;
   }catch(e){
     const s = seedState();
@@ -424,7 +508,11 @@ function loadState(){
     return s;
   }
 }
-function saveState(){ localStorage.setItem(LS_KEY, JSON.stringify(state)); }
+function saveState(){
+  localStorage.setItem(LS_KEY, JSON.stringify(state));
+  // Jika perangkat ini pemilik, katalog terbaru ikut diterbitkan (di-debounce di modul sinkron).
+  if(typeof maybePublishCatalog === "function") maybePublishCatalog();
+}
 
 /* ---------- helpers ---------- */
 const $ = id => document.getElementById(id);
@@ -585,17 +673,23 @@ $("btnBayar").addEventListener("click", ()=>{
     items.push({ id:m.id, nama:m.nama, harga:m.harga, qty:cart[id] });
     m.stok = Math.max(0, m.stok - cart[id]);
   }
+  const isKasir = !!(state.sync && state.sync.role === "kasir");
   const tx = {
     id: uid(), ts: Date.now(),
     meja: $("mejaInput").value.trim(),
-    items, total, bayar
+    items, total, bayar,
+    origin: isKasir ? "kasir" : "local",
+    status: isKasir ? "menunggu" : "local"
   };
   state.transactions.push(tx);
   saveState();
+  // Perangkat kasir: kirim penjualan ke pemilik lewat sinkronisasi.
+  if(isKasir && typeof publishSale === "function") publishSale(tx);
   cart = {};
   $("mejaInput").value = ""; $("bayarInput").value = "";
   renderHeader(); renderKasir(); renderRiwayat();
-  $("successDetail").textContent = "Total "+rp(tx.total)+" • Bayar "+rp(tx.bayar)+" • Kembalian "+rp(tx.bayar-tx.total);
+  $("successDetail").textContent = "Total "+rp(tx.total)+" • Bayar "+rp(tx.bayar)+" • Kembalian "+rp(tx.bayar-tx.total)
+    + (isKasir ? " • Status: ⏳ menunggu terkirim ke pemilik" : "");
   $("btnWaAfter").href = waLink(tx);
   $("successBox").classList.add("show");
   toast("Transaksi tersimpan ✅");
@@ -631,6 +725,44 @@ function reportString(){
   else lines.push("• Tidak ada");
   return lines.join("\n");
 }
+function txStatusChip(tx){
+  const role = state.sync ? state.sync.role : null;
+  if(tx.origin === "kasir"){
+    if(role === "pemilik") return `<span class="statuschip in">📥 Dari Kasir</span>`;
+    if(role === "kasir") return tx.status === "terkirim"
+      ? `<span class="statuschip sent">✅ Terkirim ke pemilik</span>`
+      : `<span class="statuschip wait">⏳ Menunggu terkirim</span>`;
+    return "";
+  }
+  if(role) return `<span class="statuschip sent">Di perangkat ini</span>`;
+  return "";
+}
+function txCardHtml(tx){
+  return `
+    <div class="tx">
+      <div class="thead"><span>${fmtTime(tx.ts)} WIB</span><span>${rp(tx.total)}</span></div>
+      <div class="tmeta">${tx.meja ? "Meja "+esc(tx.meja)+" • " : ""}${tx.items.reduce((a,i)=>a+i.qty,0)} item</div>
+      <div class="titems">${tx.items.map(it=>esc(it.nama)+" ×"+it.qty).join(", ")}</div>
+      <div class="ttotal"><span>Bayar ${rp(tx.bayar)}</span><span>Kembali ${rp(tx.bayar-tx.total)}</span></div>
+      ${txStatusChip(tx)}
+      <div><a class="btn btn-wa btn-small" style="margin-top:10px;" href="${waLink(tx)}" target="_blank" rel="noopener">📲 Struk WA</a></div>
+    </div>`;
+}
+/* Kotak masuk pemilik: penjualan yang diterima dari perangkat kasir.
+   Penjualan masuk disimpan sebagai transaksi origin "kasir" (ikut terhitung
+   di omzet harian), dan bagian ini menampilkannya sebagai daftar khusus. */
+function renderInbox(){
+  const sec = $("inboxSection"); if(!sec) return;
+  const isOwner = !!(state.sync && state.sync.role === "pemilik");
+  sec.style.display = isOwner ? "block" : "none";
+  if(!isOwner) return;
+  const masuk = state.transactions.filter(t=>t.origin==="kasir");
+  if(!masuk.length){
+    $("inboxList").innerHTML = `<div class="cart-empty">Belum ada penjualan masuk dari kasir.</div>`;
+    return;
+  }
+  $("inboxList").innerHTML = [...masuk].reverse().slice(0,50).map(txCardHtml).join("");
+}
 function renderRiwayat(){
   const s = dailyStats();
   $("sumOmzet").textContent = rp(s.omzet);
@@ -640,19 +772,13 @@ function renderRiwayat(){
     ? s.low.map(m=>`<span class="lowstock">${esc(m.nama)}: ${m.stok}</span>`).join("<br>")
     : "—";
   $("reportText").value = reportString();
+  renderInbox();
   const list = $("txList");
   if(!s.tx.length){
     list.innerHTML = `<div class="cart-empty">Belum ada transaksi hari ini.</div>`;
     return;
   }
-  list.innerHTML = [...s.tx].reverse().map(tx=>`
-    <div class="tx">
-      <div class="thead"><span>${fmtTime(tx.ts)} WIB</span><span>${rp(tx.total)}</span></div>
-      <div class="tmeta">${tx.meja ? "Meja "+esc(tx.meja)+" • " : ""}${tx.items.reduce((a,i)=>a+i.qty,0)} item</div>
-      <div class="titems">${tx.items.map(it=>esc(it.nama)+" ×"+it.qty).join(", ")}</div>
-      <div class="ttotal"><span>Bayar ${rp(tx.bayar)}</span><span>Kembali ${rp(tx.bayar-tx.total)}</span></div>
-      <a class="btn btn-wa btn-small" style="margin-top:10px;" href="${waLink(tx)}" target="_blank" rel="noopener">📲 Struk WA</a>
-    </div>`).join("");
+  list.innerHTML = [...s.tx].reverse().map(txCardHtml).join("");
 }
 $("btnCopyReport").addEventListener("click", async ()=>{
   const txt = $("reportText").value;
@@ -726,7 +852,14 @@ $("btnSaveMenu").addEventListener("click", ()=>{
 });
 
 /* ---------- pengaturan ---------- */
-function renderSettings(){ $("setCafeName").value = state.settings.cafeName || DEFAULT_CAFE_NAME; }
+function renderSettings(){
+  $("setCafeName").value = state.settings.cafeName || DEFAULT_CAFE_NAME;
+  if($("setRole")){
+    $("setRole").value = (state.sync && state.sync.role) || "";
+    $("setStoreCode").value = (state.sync && state.sync.storeCode) || "";
+    if(typeof renderSyncStatusText === "function") renderSyncStatusText();
+  }
+}
 $("btnSaveCafeName").addEventListener("click", ()=>{
   const v = $("setCafeName").value.trim();
   if(!v){ toast("Nama kafe tidak boleh kosong"); return; }
@@ -762,7 +895,15 @@ $("btnImport").addEventListener("click", ()=>{
       const s = JSON.parse(r.result);
       if(!s || !Array.isArray(s.menu) || !s.settings || !Array.isArray(s.transactions)) throw new Error("format");
       if(!confirm("Pulihkan data dari cadangan? Data saat ini akan DIGANTI.")) return;
-      state = s; saveState();
+      state = s;
+      // Cadangan lama (v1) mungkin belum punya data sinkron — lengkapi.
+      if(!state.sync || typeof state.sync !== "object") state.sync = { role: null, storeCode: null };
+      if(!("role" in state.sync)) state.sync.role = null;
+      if(!("storeCode" in state.sync)) state.sync.storeCode = null;
+      state.transactions.forEach(t=>{ if(!t.origin) t.origin = "local"; if(!t.status) t.status = "local"; });
+      saveState();
+      if(typeof initSync === "function") initSync();
+      if(typeof renderSyncUI === "function") renderSyncUI();
       renderHeader(); renderKasir(); renderRiwayat(); renderAdminMenu(); renderSettings();
       toast("Data berhasil dipulihkan ✅");
     }catch(e){ toast("Berkas cadangan tidak valid"); }
@@ -775,6 +916,8 @@ $("btnReset").addEventListener("click", ()=>{
   localStorage.removeItem(LS_KEY);
   state = loadState();
   cart = {}; unlockedTabs.clear();
+  if(typeof initSync === "function") initSync();
+  if(typeof renderSyncUI === "function") renderSyncUI();
   renderHeader(); renderKasir(); renderRiwayat(); renderAdminMenu(); renderSettings();
   showTab("kasir");
   toast("Aplikasi direset seperti baru");
@@ -858,6 +1001,274 @@ if("serviceWorker" in navigator){
     navigator.serviceWorker.register("./sw.js").catch(()=>{});
   });
 }
+</script>
+
+<script>
+/* ================== SINKRONISASI 2 PERANGKAT (MQTT over WebSocket) ==================
+   Protokol:
+   - Prefix topik = "kk/" + 16 hex pertama dari SHA-256(kode toko).
+   - Pemilik menerbitkan katalog PENUH (retained) ke <prefix>/catalog setiap ada
+     perubahan menu/stok/nama dan setiap tersambung.
+   - Kasir menerbitkan penjualan (retained) ke <prefix>/sales/<id> saat checkout.
+   - Pemilik menerima penjualan → simpan (dedup per id), kurangi stok, terbitkan
+     ulang katalog, lalu terbitkan "ok" (retained) ke <prefix>/ack/<id>.
+   - Kasir menerima ACK → penjualan ditandai "Terkirim".
+   Tanpa peran/kode atau tanpa jaringan, aplikasi tetap jalan lokal (mode v1). */
+let mqttClient = null;
+let syncPrefix = null;
+let syncConnected = false;
+let catalogTimer = null;
+
+async function sha256hex(str){
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(str));
+  return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,"0")).join("");
+}
+const CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"; // tanpa huruf/angka membingungkan
+function genStoreCode(){
+  const groups = [];
+  for(let g=0; g<4; g++){
+    let part = "";
+    const rnd = new Uint32Array(4); crypto.getRandomValues(rnd);
+    for(let i=0; i<4; i++) part += CODE_ALPHABET[rnd[i] % CODE_ALPHABET.length];
+    groups.push(part);
+  }
+  return groups.join("-"); // 16 karakter acak + 3 tanda hubung
+}
+function maskCode(code){
+  if(!code) return "";
+  if(code.length <= 4) return "••••";
+  return code.slice(0,2) + "••••••" + code.slice(-2);
+}
+
+/* ---------- tampilan status sinkron ---------- */
+function renderSyncUI(){
+  const role = state.sync ? state.sync.role : null;
+  const code = state.sync ? state.sync.storeCode : null;
+  const badge = $("syncBadge");
+  if(!badge) return;
+  if(!role || !code){
+    badge.textContent = "Satu Perangkat";
+    badge.className = "syncbadge solo";
+    $("syncMeta").textContent = "";
+  } else {
+    badge.textContent = syncConnected ? "Sinkron: Terhubung" : "Sinkron: Terputus";
+    badge.className = "syncbadge " + (syncConnected ? "on" : "off");
+    $("syncMeta").textContent = (role === "pemilik" ? "👑 Pemilik" : "🧾 Kasir") + " • Kode: " + maskCode(code);
+  }
+  // Perangkat kasir tidak menampilkan tab Menu (produk khusus pemilik).
+  const menuBtn = document.querySelector('nav.tabbar button[data-tab="menu"]');
+  if(menuBtn) menuBtn.style.display = (role === "kasir") ? "none" : "";
+  if(role === "kasir" && currentTab === "menu") showTab("kasir");
+  renderSyncStatusText();
+  renderInbox();
+}
+function renderSyncStatusText(){
+  const el = $("syncSetStatus"); if(!el) return;
+  const role = state.sync ? state.sync.role : null;
+  const code = state.sync ? state.sync.storeCode : null;
+  if(!role || !code){ el.textContent = "Status: mode satu perangkat (tanpa sinkron)."; return; }
+  el.textContent = "Status: " + (syncConnected ? "Terhubung ✅" : "Terputus — mencoba menyambung lagi…")
+    + " • Peran: " + (role === "pemilik" ? "Pemilik" : "Kasir") + " • Kode: " + maskCode(code);
+}
+
+/* ---------- muat pustaka mqtt.js dari CDN (gagal = tetap mode lokal) ---------- */
+let mqttLibPromise = null;
+function loadMqttLib(){
+  if(window.mqtt) return Promise.resolve(true);
+  if(mqttLibPromise) return mqttLibPromise;
+  mqttLibPromise = new Promise(res=>{
+    const s = document.createElement("script");
+    s.src = CONFIG.MQTT_LIB_URL;
+    s.onload = ()=>res(!!window.mqtt);
+    s.onerror = ()=>res(false);
+    document.head.appendChild(s);
+  });
+  return mqttLibPromise;
+}
+
+/* ---------- katalog ---------- */
+function publishCatalogNow(){
+  if(!mqttClient || !syncConnected || !syncPrefix) return;
+  if(!state.sync || state.sync.role !== "pemilik") return;
+  const payload = JSON.stringify({
+    cafeName: state.settings.cafeName || DEFAULT_CAFE_NAME,
+    products: state.menu,
+    ts: Date.now()
+  });
+  try{ mqttClient.publish(syncPrefix + "/catalog", payload, { qos:1, retain:true }); }catch(e){}
+}
+function maybePublishCatalog(){
+  if(!state.sync || state.sync.role !== "pemilik") return;
+  clearTimeout(catalogTimer);
+  catalogTimer = setTimeout(publishCatalogNow, 250);
+}
+
+/* ---------- penjualan & ACK ---------- */
+function publishSale(tx){
+  if(!mqttClient || !syncPrefix) return;
+  const payload = JSON.stringify({
+    id: tx.id, ts: tx.ts, meja: tx.meja || "",
+    items: tx.items, total: tx.total, bayar: tx.bayar
+  });
+  try{ mqttClient.publish(syncPrefix + "/sales/" + tx.id, payload, { qos:1, retain:true }); }catch(e){}
+}
+function publishAck(id){
+  if(!mqttClient || !syncPrefix) return;
+  try{ mqttClient.publish(syncPrefix + "/ack/" + id, "ok", { qos:1, retain:true }); }catch(e){}
+}
+
+function handleSyncMessage(topic, text){
+  if(!syncPrefix) return;
+  const rest = topic.slice(syncPrefix.length + 1);
+  const role = state.sync.role;
+
+  if(rest === "catalog" && role === "kasir"){
+    let cat; try{ cat = JSON.parse(text); }catch(e){ return; }
+    if(!cat || !Array.isArray(cat.products)) return;
+    state.menu = cat.products;
+    if(cat.cafeName) state.settings.cafeName = cat.cafeName;
+    saveState();
+    renderHeader(); renderKasir(); renderRiwayat();
+    toast("Katalog diperbarui dari pemilik 🔄");
+    return;
+  }
+
+  if(rest.indexOf("sales/") === 0 && role === "pemilik"){
+    let sale; try{ sale = JSON.parse(text); }catch(e){ return; }
+    if(!sale || !sale.id || !Array.isArray(sale.items)) return;
+    if(state.transactions.some(t=>t.id === sale.id)){
+      // Sudah pernah diterima — kirim ulang ACK (mungkin ACK sebelumnya hilang).
+      publishAck(sale.id);
+      return;
+    }
+    const tx = {
+      id: sale.id, ts: sale.ts || Date.now(), meja: sale.meja || "",
+      items: sale.items, total: sale.total || 0,
+      bayar: (sale.bayar == null ? (sale.total || 0) : sale.bayar),
+      origin: "kasir", status: "terkirim"
+    };
+    state.transactions.push(tx);
+    sale.items.forEach(it=>{
+      const m = state.menu.find(x=>x.id === it.id);
+      if(m) m.stok = Math.max(0, m.stok - it.qty);
+    });
+    saveState(); // ikut menerbitkan ulang katalog (stok terbaru) via maybePublishCatalog
+    publishAck(sale.id);
+    renderHeader(); renderKasir(); renderRiwayat(); renderAdminMenu();
+    toast("📥 Penjualan masuk dari kasir: " + rp(tx.total));
+    return;
+  }
+
+  if(rest.indexOf("ack/") === 0 && role === "kasir"){
+    const id = rest.slice(4);
+    const tx = state.transactions.find(t=>t.id === id);
+    if(tx && tx.status !== "terkirim"){
+      tx.status = "terkirim";
+      saveState();
+      renderRiwayat(); renderHeader();
+      toast("✅ Penjualan terkirim ke pemilik");
+    }
+    return;
+  }
+}
+
+/* ---------- koneksi ---------- */
+async function initSync(){
+  if(mqttClient){ try{ mqttClient.end(true); }catch(e){} mqttClient = null; }
+  syncConnected = false; syncPrefix = null;
+  renderSyncUI();
+  const role = state.sync ? state.sync.role : null;
+  const code = state.sync ? state.sync.storeCode : null;
+  if(!role || !code) return;
+  const ok = await loadMqttLib();
+  if(!ok){ renderSyncUI(); return; } // CDN tak terjangkau → tetap mode lokal
+  syncPrefix = CONFIG.SYNC_TOPIC_ROOT + "/" + (await sha256hex(code)).slice(0,16);
+  const client = mqtt.connect(brokerUrl(), {
+    clientId: "kk-" + role + "-" + Math.random().toString(36).slice(2,10),
+    clean: true, reconnectPeriod: 3000, connectTimeout: 15000
+  });
+  mqttClient = client;
+  client.on("connect", ()=>{
+    syncConnected = true; renderSyncUI();
+    if(role === "pemilik"){
+      client.subscribe(syncPrefix + "/sales/+", { qos:1 });
+      publishCatalogNow();
+    } else if(role === "kasir"){
+      client.subscribe([syncPrefix + "/catalog", syncPrefix + "/ack/+"], { qos:1 });
+      // Kirim ulang penjualan yang belum terkonfirmasi (mis. checkout saat offline).
+      state.transactions
+        .filter(t=>t.origin === "kasir" && t.status !== "terkirim")
+        .forEach(t=>publishSale(t));
+    }
+  });
+  client.on("close",   ()=>{ syncConnected = false; renderSyncUI(); });
+  client.on("offline", ()=>{ syncConnected = false; renderSyncUI(); });
+  client.on("error",   ()=>{ syncConnected = false; renderSyncUI(); });
+  client.on("message", (topic, payload)=>handleSyncMessage(topic, payload.toString()));
+}
+
+/* ---------- overlay pemilih peran (pertama kali) ---------- */
+let rolePick = null;
+function showRoleStep(n){
+  $("roleStep1").style.display = n === 1 ? "block" : "none";
+  $("roleStep2").style.display = n === 2 ? "block" : "none";
+}
+function openRoleOverlay(){ showRoleStep(1); $("roleOverlay").classList.add("show"); }
+function closeRoleOverlay(){ $("roleOverlay").classList.remove("show"); }
+$("rolePickOwner").addEventListener("click", ()=>{
+  rolePick = "pemilik";
+  $("roleStep2Desc").textContent = "Kode toko di bawah ini dibuat otomatis. Simpan kode ini dan masukkan kode yang sama di perangkat kasir. Kode bersifat rahasia.";
+  $("roleGenBtn").style.display = "block";
+  $("roleCodeInput").value = genStoreCode();
+  $("roleErr").textContent = "";
+  showRoleStep(2);
+});
+$("rolePickCashier").addEventListener("click", ()=>{
+  rolePick = "kasir";
+  $("roleStep2Desc").textContent = "Masukkan kode toko dari perangkat pemilik:";
+  $("roleGenBtn").style.display = "none";
+  $("roleCodeInput").value = "";
+  $("roleErr").textContent = "";
+  showRoleStep(2);
+  setTimeout(()=>$("roleCodeInput").focus(), 60);
+});
+$("rolePickSolo").addEventListener("click", ()=>{
+  state.sync.role = null; state.sync.storeCode = null;
+  saveState(); closeRoleOverlay(); initSync(); renderSyncUI();
+  toast("Mode satu perangkat aktif");
+});
+$("roleGenBtn").addEventListener("click", ()=>{ $("roleCodeInput").value = genStoreCode(); });
+$("roleBackBtn").addEventListener("click", ()=>showRoleStep(1));
+$("roleSaveBtn").addEventListener("click", ()=>{
+  const code = $("roleCodeInput").value.trim();
+  if(code.length < 8){ $("roleErr").textContent = "Kode toko minimal 8 karakter."; return; }
+  state.sync.role = rolePick; state.sync.storeCode = code;
+  saveState(); closeRoleOverlay(); initSync(); renderSyncUI();
+  toast(rolePick === "pemilik" ? "Perangkat pemilik terhubung 👑" : "Terhubung sebagai kasir 🧾");
+});
+
+/* ---------- pengaturan sinkron ---------- */
+$("btnGenCode").addEventListener("click", ()=>{ $("setStoreCode").value = genStoreCode(); });
+$("btnSaveSync").addEventListener("click", ()=>{
+  const role = $("setRole").value || null;
+  const code = $("setStoreCode").value.trim();
+  if(!role && !code){
+    state.sync.role = null; state.sync.storeCode = null;
+  } else if(role && code){
+    if(code.length < 8){ toast("Kode toko minimal 8 karakter"); return; }
+    state.sync.role = role; state.sync.storeCode = code;
+  } else {
+    toast("Pilih peran dan isi kode toko (atau kosongkan dua-duanya)");
+    return;
+  }
+  saveState(); initSync(); renderSyncUI(); renderSettings();
+  toast("Pengaturan sinkron disimpan ✅");
+});
+
+/* ---------- init sinkron ---------- */
+renderSyncUI();
+initSync();
+if(!hadStoredState && !state.sync.role) openRoleOverlay();
 </script>
 </body>
 </html>
