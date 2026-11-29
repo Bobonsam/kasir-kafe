@@ -1,6 +1,6 @@
 /* Kasir Kafe Mandiri — service worker: cache app shell untuk offline + installable.
    Semua path relatif terhadap lokasi sw.js ini (aman di subpath GitHub Pages). */
-const CACHE_NAME = "kasir-kafe-v2";
+const CACHE_NAME = "kasir-kafe-v7";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -28,17 +28,17 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("fetch", (event) => {
   const req = event.request;
   if (req.method !== "GET") return;
-  // Navigasi halaman: utamakan cache (offline-first), segarkan di latar.
+  // Navigasi halaman: utamakan JARINGAN (network-first) agar versi terbaru
+  // aplikasi selalu tiba di bukaan pertama sesudah ada pembaruan — strategi
+  // cache-first lama membuat perangkat yang sudah terpasang menyajikan shell
+  // versi sebelumnya pada bukaan pertama. Cache hanya cadangan saat offline.
   if (req.mode === "navigate") {
     event.respondWith(
-      caches.match("./index.html").then((cached) => {
-        const network = fetch(req).then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put("./index.html", copy));
-          return res;
-        }).catch(() => cached);
-        return cached || network;
-      })
+      fetch(req).then((res) => {
+        const copy = res.clone();
+        caches.open(CACHE_NAME).then((cache) => cache.put("./index.html", copy));
+        return res;
+      }).catch(() => caches.match("./index.html"))
     );
     return;
   }
