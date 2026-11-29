@@ -1,0 +1,863 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#3e2719">
+<title>Kasir Kafe — Delobby 27</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/png" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<style>
+  :root{
+    --brown:#3e2719; --brown2:#5a3d27; --brown3:#7a5636;
+    --cream:#f7efe0; --cream2:#efe3cd; --paper:#fffaf0;
+    --accent:#c48d52; --accent2:#a96f35;
+    --green:#2e7d4f; --red:#b3402e; --ink:#2b1c10; --muted:#8a7460;
+    --radius:14px;
+    --shadow:0 2px 8px rgba(62,39,25,.18);
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    background:var(--cream); color:var(--ink); font-size:16px; line-height:1.4;
+    padding-bottom:86px;
+  }
+  header{
+    background:var(--brown); color:var(--cream);
+    padding:14px 16px 12px; position:sticky; top:0; z-index:30;
+    box-shadow:var(--shadow);
+  }
+  header .cafe-name{font-size:22px; font-weight:800; letter-spacing:.3px; margin:0;}
+  header .sub{font-size:12px; opacity:.75; margin-top:1px;}
+  .omzet-bar{
+    display:flex; gap:10px; margin-top:10px;
+  }
+  .omzet-box{
+    flex:1; background:rgba(255,250,240,.12); border:1px solid rgba(255,250,240,.25);
+    border-radius:10px; padding:7px 10px;
+  }
+  .omzet-box .lbl{font-size:11px; text-transform:uppercase; letter-spacing:.6px; opacity:.8;}
+  .omzet-box .val{font-size:17px; font-weight:800;}
+  main{padding:14px 14px 6px; max-width:760px; margin:0 auto;}
+  .view{display:none;}
+  .view.active{display:block;}
+  h2.sec{font-size:17px; margin:18px 0 10px; color:var(--brown);}
+  h2.sec:first-child{margin-top:2px;}
+
+  /* category chips */
+  .chips{display:flex; gap:8px; overflow-x:auto; padding-bottom:6px; margin-bottom:8px;}
+  .chip{
+    border:2px solid var(--brown3); background:var(--paper); color:var(--brown);
+    padding:9px 16px; border-radius:999px; font-size:15px; font-weight:700; white-space:nowrap; cursor:pointer;
+  }
+  .chip.on{background:var(--brown); color:var(--cream); border-color:var(--brown);}
+
+  /* menu grid */
+  .grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px;}
+  .card{
+    background:var(--paper); border:1px solid var(--cream2); border-radius:var(--radius);
+    padding:12px; box-shadow:var(--shadow); cursor:pointer; position:relative; min-height:104px;
+    display:flex; flex-direction:column; justify-content:space-between;
+  }
+  .card:active{transform:scale(.98);}
+  .card .nm{font-weight:700; font-size:16px; color:var(--brown); margin-bottom:2px;}
+  .card .pr{font-size:17px; font-weight:800; color:var(--accent2);}
+  .card .stk{font-size:12px; color:var(--muted); margin-top:4px;}
+  .card .inqty{
+    position:absolute; top:-8px; right:-6px; background:var(--green); color:#fff;
+    min-width:30px; height:30px; border-radius:999px; display:none; align-items:center; justify-content:center;
+    font-weight:800; font-size:15px; padding:0 7px; box-shadow:var(--shadow);
+  }
+  .card.in .inqty{display:flex;}
+  .card.habis{opacity:.55; cursor:not-allowed;}
+  .habis-badge{
+    display:inline-block; background:var(--red); color:#fff; font-size:11px; font-weight:800;
+    padding:2px 8px; border-radius:999px; margin-top:4px;
+  }
+
+  /* cart */
+  .cartbox{background:var(--paper); border:1px solid var(--cream2); border-radius:var(--radius); box-shadow:var(--shadow); padding:12px;}
+  .cart-empty{color:var(--muted); text-align:center; padding:14px 0;}
+  .crow{display:flex; align-items:center; gap:8px; padding:8px 0; border-bottom:1px dashed var(--cream2);}
+  .crow:last-child{border-bottom:none;}
+  .crow .cn{flex:1;}
+  .crow .cn .n{font-weight:700; font-size:15px;}
+  .crow .cn .p{font-size:12px; color:var(--muted);}
+  .qtybtn{
+    width:40px; height:40px; border-radius:10px; border:2px solid var(--brown3);
+    background:var(--cream); color:var(--brown); font-size:20px; font-weight:800; cursor:pointer; line-height:1;
+  }
+  .qtybtn:active{background:var(--cream2);}
+  .crow .q{min-width:26px; text-align:center; font-weight:800; font-size:16px;}
+  .crow .sub{font-weight:800; min-width:76px; text-align:right;}
+  .field{margin-top:12px;}
+  .field label{display:block; font-size:13px; font-weight:700; color:var(--brown); margin-bottom:5px;}
+  .field input, .field select{
+    width:100%; padding:13px; font-size:17px; border:2px solid var(--cream2); border-radius:10px;
+    background:#fff; color:var(--ink);
+  }
+  .field input:focus, .field select:focus{outline:none; border-color:var(--accent);}
+  .quickcash{display:flex; flex-wrap:wrap; gap:8px; margin-top:8px;}
+  .qc{
+    border:2px solid var(--brown3); background:var(--cream); color:var(--brown);
+    padding:9px 13px; border-radius:999px; font-weight:700; font-size:14px; cursor:pointer;
+  }
+  .qc:active{background:var(--cream2);}
+  .totalrow{display:flex; justify-content:space-between; align-items:center; margin-top:14px; padding-top:12px; border-top:2px solid var(--cream2);}
+  .totalrow .t{font-size:15px; font-weight:700; color:var(--brown);}
+  .totalrow .v{font-size:24px; font-weight:900; color:var(--brown);}
+  .kembalian{margin-top:8px; font-size:16px; font-weight:800; color:var(--green); text-align:right; min-height:22px;}
+  .kembalian.kurang{color:var(--red);}
+  .btn{
+    display:block; width:100%; padding:16px; font-size:18px; font-weight:800; border:none; border-radius:12px;
+    cursor:pointer; margin-top:12px; text-align:center; text-decoration:none;
+  }
+  .btn-primary{background:var(--green); color:#fff;}
+  .btn-primary:disabled{background:#b9c4bc; color:#eef2ee; cursor:not-allowed;}
+  .btn-brown{background:var(--brown); color:var(--cream);}
+  .btn-wa{background:#25d366; color:#06330f;}
+  .btn-ghost{background:transparent; border:2px solid var(--brown3); color:var(--brown);}
+  .btn-danger{background:var(--red); color:#fff;}
+  .btn-small{padding:10px 14px; font-size:15px; width:auto; display:inline-block; margin-top:0;}
+
+  /* history */
+  .sumgrid{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+  .sumbox{background:var(--paper); border:1px solid var(--cream2); border-radius:var(--radius); box-shadow:var(--shadow); padding:12px;}
+  .sumbox .lbl{font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:.5px; font-weight:700;}
+  .sumbox .val{font-size:20px; font-weight:900; color:var(--brown); margin-top:2px;}
+  .sumbox .val.small{font-size:16px;}
+  .lowstock{color:var(--red); font-weight:700; font-size:14px;}
+  .tx{
+    background:var(--paper); border:1px solid var(--cream2); border-radius:var(--radius);
+    box-shadow:var(--shadow); padding:12px; margin-bottom:10px;
+  }
+  .tx .thead{display:flex; justify-content:space-between; font-weight:800; color:var(--brown);}
+  .tx .tmeta{font-size:13px; color:var(--muted);}
+  .tx .titems{font-size:14px; margin:6px 0;}
+  .tx .ttotal{display:flex; justify-content:space-between; font-weight:800; border-top:1px dashed var(--cream2); padding-top:6px;}
+  textarea.report{
+    width:100%; min-height:190px; padding:12px; font-size:14px; border:2px solid var(--cream2);
+    border-radius:10px; background:#fff; font-family:ui-monospace,Menlo,Consolas,monospace; white-space:pre-wrap;
+  }
+
+  /* menu admin */
+  .mrow{
+    background:var(--paper); border:1px solid var(--cream2); border-radius:var(--radius); box-shadow:var(--shadow);
+    padding:12px; margin-bottom:10px;
+  }
+  .mrow .mtop{display:flex; justify-content:space-between; align-items:flex-start; gap:8px;}
+  .mrow .mn{font-weight:800; color:var(--brown); font-size:16px;}
+  .mrow .mp{color:var(--muted); font-size:13px;}
+  .mrow .mctl{display:flex; align-items:center; gap:8px; margin-top:9px; flex-wrap:wrap;}
+  .mrow .mctl .stk-lbl{font-size:13px; font-weight:700; color:var(--brown);}
+  .mini{padding:8px 12px; font-size:14px; border-radius:9px; border:2px solid var(--brown3); background:var(--cream); color:var(--brown); font-weight:700; cursor:pointer;}
+  .mini.red{border-color:var(--red); color:var(--red); background:#fdf0ed;}
+  .formbox{background:var(--paper); border:1px solid var(--cream2); border-radius:var(--radius); box-shadow:var(--shadow); padding:14px;}
+  .rowflex{display:flex; gap:10px;}
+  .rowflex .field{flex:1;}
+
+  /* settings */
+  .setbox{background:var(--paper); border:1px solid var(--cream2); border-radius:var(--radius); box-shadow:var(--shadow); padding:14px; margin-bottom:14px;}
+  .setbox h3{margin:0 0 6px; font-size:16px; color:var(--brown);}
+  .setbox p.desc{margin:0 0 8px; font-size:13px; color:var(--muted);}
+  .danger{border-color:#eec9c2;}
+  .danger h3{color:var(--red);}
+
+  /* tabbar */
+  nav.tabbar{
+    position:fixed; left:0; right:0; bottom:0; z-index:40; background:var(--brown);
+    display:flex; box-shadow:0 -2px 10px rgba(62,39,25,.35); padding-bottom:env(safe-area-inset-bottom);
+  }
+  nav.tabbar button{
+    flex:1; background:transparent; border:none; color:#cbb694; font-size:13px; font-weight:700;
+    padding:12px 4px 13px; cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:2px;
+  }
+  nav.tabbar button .ic{font-size:21px; line-height:1;}
+  nav.tabbar button.on{color:#fff; background:rgba(255,250,240,.10);}
+
+  /* PIN overlay */
+  .overlay{
+    position:fixed; inset:0; background:rgba(43,28,16,.72); z-index:100;
+    display:none; align-items:center; justify-content:center; padding:20px;
+  }
+  .overlay.show{display:flex;}
+  .pinbox{background:var(--paper); border-radius:18px; padding:22px; width:100%; max-width:340px; text-align:center; box-shadow:var(--shadow);}
+  .pinbox h3{margin:0 0 4px; color:var(--brown); font-size:19px;}
+  .pinbox p{margin:0 0 12px; color:var(--muted); font-size:14px;}
+  .pinbox input{
+    width:100%; padding:14px; font-size:26px; text-align:center; letter-spacing:10px;
+    border:2px solid var(--cream2); border-radius:12px; background:#fff;
+  }
+  .pinbox input:focus{outline:none; border-color:var(--accent);}
+  .pinerr{color:var(--red); font-weight:700; min-height:20px; font-size:14px; margin-top:8px;}
+  .toast{
+    position:fixed; left:50%; transform:translateX(-50%); bottom:104px; z-index:200;
+    background:var(--brown); color:var(--cream); padding:12px 20px; border-radius:999px;
+    font-weight:700; font-size:15px; box-shadow:var(--shadow); display:none; max-width:88vw; text-align:center;
+  }
+  .toast.show{display:block;}
+  .successbox{
+    background:#eafaf0; border:2px solid var(--green); border-radius:var(--radius); padding:14px; margin-top:14px; display:none;
+  }
+  .successbox.show{display:block;}
+  .successbox .st{font-weight:900; color:var(--green); font-size:17px;}
+</style>
+</head>
+<body>
+<header>
+  <p class="cafe-name" id="hdrCafeName">Delobby 27</p>
+  <div class="sub">Aplikasi Kasir Kafe</div>
+  <div class="omzet-bar">
+    <div class="omzet-box"><div class="lbl">Omzet Hari Ini</div><div class="val" id="hdrOmzet">Rp0</div></div>
+    <div class="omzet-box"><div class="lbl">Transaksi Hari Ini</div><div class="val" id="hdrTxCount">0</div></div>
+  </div>
+</header>
+
+<main>
+  <!-- ============ KASIR ============ -->
+  <section class="view active" id="view-kasir">
+    <div class="chips" id="kasirChips"></div>
+    <div class="grid" id="menuGrid"></div>
+
+    <h2 class="sec">Keranjang</h2>
+    <div class="cartbox">
+      <div id="cartList"></div>
+      <div class="field">
+        <label for="mejaInput">Nomor Meja (opsional)</label>
+        <input id="mejaInput" type="text" inputmode="text" placeholder="cth: 5" autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="bayarInput">Uang Bayar (Rp)</label>
+        <input id="bayarInput" type="number" inputmode="numeric" min="0" placeholder="cth: 50000">
+        <div class="quickcash" id="quickCash"></div>
+      </div>
+      <div class="totalrow"><span class="t">TOTAL</span><span class="v" id="cartTotal">Rp0</span></div>
+      <div class="kembalian" id="kembalianInfo"></div>
+      <button class="btn btn-primary" id="btnBayar" disabled>Bayar / Selesai</button>
+      <div class="successbox" id="successBox">
+        <div class="st">✅ Transaksi berhasil disimpan</div>
+        <div id="successDetail" style="font-size:14px; margin-top:4px;"></div>
+        <a class="btn btn-wa" id="btnWaAfter" href="#" target="_blank" rel="noopener">📲 Kirim Struk via WhatsApp</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ RIWAYAT ============ -->
+  <section class="view" id="view-riwayat">
+    <h2 class="sec">Ringkasan Hari Ini</h2>
+    <div class="sumgrid">
+      <div class="sumbox"><div class="lbl">Omzet</div><div class="val" id="sumOmzet">Rp0</div></div>
+      <div class="sumbox"><div class="lbl">Jumlah Transaksi</div><div class="val" id="sumTx">0</div></div>
+      <div class="sumbox"><div class="lbl">Menu Terlaris</div><div class="val small" id="sumBest">—</div></div>
+      <div class="sumbox"><div class="lbl">Stok Menipis (≤5)</div><div class="val small" id="sumLow">—</div></div>
+    </div>
+
+    <h2 class="sec">Laporan Harian</h2>
+    <div class="formbox">
+      <textarea class="report" id="reportText" readonly></textarea>
+      <button class="btn btn-brown" id="btnCopyReport">📋 Salin Laporan</button>
+    </div>
+
+    <h2 class="sec">Transaksi Hari Ini</h2>
+    <div id="txList"></div>
+  </section>
+
+  <!-- ============ MENU (PIN) ============ -->
+  <section class="view" id="view-menu">
+    <h2 class="sec" id="menuFormTitle">Tambah Menu Baru</h2>
+    <div class="formbox">
+      <input type="hidden" id="fId">
+      <div class="field" style="margin-top:0;">
+        <label for="fNama">Nama Menu</label>
+        <input id="fNama" type="text" placeholder="cth: Kopi Susu Gula Aren" autocomplete="off">
+      </div>
+      <div class="rowflex">
+        <div class="field">
+          <label for="fHarga">Harga (Rp)</label>
+          <input id="fHarga" type="number" inputmode="numeric" min="0" placeholder="18000">
+        </div>
+        <div class="field">
+          <label for="fStok">Stok</label>
+          <input id="fStok" type="number" inputmode="numeric" min="0" placeholder="20">
+        </div>
+      </div>
+      <div class="field">
+        <label for="fKategori">Kategori</label>
+        <select id="fKategori">
+          <option value="Kopi">Kopi</option>
+          <option value="Non-Kopi">Non-Kopi</option>
+          <option value="Makanan">Makanan</option>
+          <option value="Lainnya">Lainnya</option>
+        </select>
+      </div>
+      <button class="btn btn-brown" id="btnSaveMenu">Simpan Menu</button>
+      <button class="btn btn-ghost" id="btnCancelEdit" style="display:none;">Batal Edit</button>
+    </div>
+
+    <h2 class="sec">Daftar Menu</h2>
+    <div id="adminMenuList"></div>
+  </section>
+
+  <!-- ============ PENGATURAN (PIN) ============ -->
+  <section class="view" id="view-pengaturan">
+    <div class="setbox">
+      <h3>Nama Kafe</h3>
+      <p class="desc">Nama ini tampil di judul aplikasi, struk WhatsApp, dan laporan harian.</p>
+      <div class="field" style="margin-top:0;">
+        <input id="setCafeName" type="text" autocomplete="off">
+      </div>
+      <button class="btn btn-brown" id="btnSaveCafeName">Simpan Nama Kafe</button>
+    </div>
+
+    <div class="setbox">
+      <h3>Ganti PIN</h3>
+      <p class="desc">PIN dipakai untuk membuka tab Menu dan Pengaturan.</p>
+      <div class="field" style="margin-top:0;">
+        <label for="pinOld">PIN Lama</label>
+        <input id="pinOld" type="password" inputmode="numeric" maxlength="6" autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="pinNew">PIN Baru (4–6 angka)</label>
+        <input id="pinNew" type="password" inputmode="numeric" maxlength="6" autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="pinNew2">Ulangi PIN Baru</label>
+        <input id="pinNew2" type="password" inputmode="numeric" maxlength="6" autocomplete="off">
+      </div>
+      <button class="btn btn-brown" id="btnChangePin">Simpan PIN Baru</button>
+    </div>
+
+    <div class="setbox">
+      <h3>Cadangan Data (Backup)</h3>
+      <p class="desc">Unduh semua data (menu, stok, transaksi, pengaturan) sebagai berkas JSON, atau pulihkan dari berkas cadangan.</p>
+      <button class="btn btn-ghost" id="btnExport">⬇️ Unduh Cadangan (JSON)</button>
+      <div class="field">
+        <label for="importFile">Pulihkan dari Berkas Cadangan</label>
+        <input id="importFile" type="file" accept="application/json,.json">
+      </div>
+      <button class="btn btn-ghost" id="btnImport">⬆️ Pulihkan Data</button>
+    </div>
+
+    <div class="setbox danger">
+      <h3>Zona Berbahaya</h3>
+      <p class="desc">Hapus SEMUA data dan kembalikan aplikasi seperti baru (menu contoh awal, nama kafe bawaan, PIN dihapus). Tindakan ini tidak bisa dibatalkan.</p>
+      <button class="btn btn-danger" id="btnReset">🗑️ Reset Semua Data</button>
+    </div>
+  </section>
+</main>
+
+<nav class="tabbar">
+  <button data-tab="kasir" class="on"><span class="ic">🧾</span>Kasir</button>
+  <button data-tab="riwayat"><span class="ic">📊</span>Riwayat</button>
+  <button data-tab="menu"><span class="ic">🍽️</span>Menu</button>
+  <button data-tab="pengaturan"><span class="ic">⚙️</span>Pengaturan</button>
+</nav>
+
+<!-- PIN overlay -->
+<div class="overlay" id="pinOverlay">
+  <div class="pinbox">
+    <h3 id="pinTitle">Masukkan PIN</h3>
+    <p id="pinDesc">Tab ini khusus pemilik.</p>
+    <input id="pinInput" type="password" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="••••">
+    <input id="pinInput2" type="password" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="Ulangi PIN" style="display:none; margin-top:10px;">
+    <div class="pinerr" id="pinErr"></div>
+    <button class="btn btn-brown" id="pinOk">Lanjut</button>
+    <button class="btn btn-ghost" id="pinCancel">Batal</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+/* ================== Kasir Kafe Mandiri — semua data di localStorage ================== */
+const LS_KEY = "kasirKafeMandiri.v1";
+const DEFAULT_CAFE_NAME = "Delobby 27";
+const PIN_SALT = "kasirkafe::delobby27::";
+
+const SEED_MENU = [
+  // Kopi
+  {nama:"Espresso",            harga:15000, kategori:"Kopi",     stok:30},
+  {nama:"Kopi Tubruk",         harga:10000, kategori:"Kopi",     stok:40},
+  {nama:"Kopi Susu Gula Aren", harga:18000, kategori:"Kopi",     stok:40},
+  {nama:"Latte",               harga:20000, kategori:"Kopi",     stok:30},
+  {nama:"Americano",           harga:17000, kategori:"Kopi",     stok:30},
+  // Non-Kopi
+  {nama:"Matcha",              harga:20000, kategori:"Non-Kopi", stok:25},
+  {nama:"Coklat",              harga:18000, kategori:"Non-Kopi", stok:25},
+  {nama:"Teh Tarik",           harga:12000, kategori:"Non-Kopi", stok:35},
+  {nama:"Lemon Tea",           harga:12000, kategori:"Non-Kopi", stok:35},
+  // Makanan
+  {nama:"Roti Bakar",          harga:15000, kategori:"Makanan",  stok:20},
+  {nama:"Pisang Goreng",       harga:12000, kategori:"Makanan",  stok:20},
+  {nama:"Kentang Goreng",      harga:15000, kategori:"Makanan",  stok:20},
+  {nama:"Nasi Goreng",         harga:25000, kategori:"Makanan",  stok:15},
+  {nama:"Mie Goreng",          harga:22000, kategori:"Makanan",  stok:15}
+];
+const CATEGORIES = ["Kopi","Non-Kopi","Makanan","Lainnya"];
+
+let uidCounter = Date.now();
+function uid(){ return "id" + (++uidCounter).toString(36) + Math.floor(Math.random()*1e6).toString(36); }
+
+function seedState(){
+  return {
+    settings: { cafeName: DEFAULT_CAFE_NAME, pinHash: null },
+    menu: SEED_MENU.map(m => ({ id: uid(), ...m })),
+    transactions: []
+  };
+}
+
+let state = loadState();
+function loadState(){
+  try{
+    const raw = localStorage.getItem(LS_KEY);
+    if(!raw) { const s = seedState(); localStorage.setItem(LS_KEY, JSON.stringify(s)); return s; }
+    const s = JSON.parse(raw);
+    if(!s || !Array.isArray(s.menu) || !s.settings) throw new Error("bad state");
+    if(!Array.isArray(s.transactions)) s.transactions = [];
+    return s;
+  }catch(e){
+    const s = seedState();
+    try{ localStorage.setItem(LS_KEY, JSON.stringify(s)); }catch(_){}
+    return s;
+  }
+}
+function saveState(){ localStorage.setItem(LS_KEY, JSON.stringify(state)); }
+
+/* ---------- helpers ---------- */
+const $ = id => document.getElementById(id);
+const rp = n => "Rp" + Math.round(Number(n)||0).toLocaleString("id-ID");
+function todayStr(d){ d = d||new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+function isToday(ts){ return todayStr(new Date(ts)) === todayStr(); }
+function fmtTime(ts){ const d=new Date(ts); return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0"); }
+function fmtDateTime(ts){
+  const d = new Date(ts);
+  const hari = ["Minggu","Senin","Selasa","Rabu","Kamis","Jumat","Sabtu"][d.getDay()];
+  const bln = ["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"][d.getMonth()];
+  return hari+", "+d.getDate()+" "+bln+" "+d.getFullYear()+" "+fmtTime(ts);
+}
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+let toastTimer = null;
+function toast(msg){
+  const t = $("toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(toastTimer); toastTimer = setTimeout(()=>t.classList.remove("show"), 2600);
+}
+
+/* ---------- PIN (SHA-256 via SubtleCrypto) ---------- */
+async function hashPin(pin){
+  const data = new TextEncoder().encode(PIN_SALT + pin);
+  const buf = await crypto.subtle.digest("SHA-256", data);
+  return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,"0")).join("");
+}
+function validPinFormat(pin){ return /^[0-9]{4,6}$/.test(pin); }
+
+/* ---------- cart ---------- */
+let cart = {}; // menuId -> qty
+let kasirCat = "Semua";
+function cartTotal(){ let t=0; for(const id in cart){ const m = state.menu.find(x=>x.id===id); if(m) t += m.harga*cart[id]; } return t; }
+function cartCount(){ let n=0; for(const id in cart) n += cart[id]; return n; }
+
+/* ---------- render: header ---------- */
+function todayTx(){ return state.transactions.filter(t => isToday(t.ts)); }
+function renderHeader(){
+  $("hdrCafeName").textContent = state.settings.cafeName || DEFAULT_CAFE_NAME;
+  document.title = "Kasir Kafe — " + (state.settings.cafeName || DEFAULT_CAFE_NAME);
+  const tx = todayTx();
+  $("hdrOmzet").textContent = rp(tx.reduce((a,t)=>a+t.total,0));
+  $("hdrTxCount").textContent = tx.length;
+}
+
+/* ---------- render: kasir ---------- */
+function renderChips(){
+  const cats = ["Semua", ...CATEGORIES.filter(c => state.menu.some(m=>m.kategori===c))];
+  $("kasirChips").innerHTML = cats.map(c =>
+    `<button class="chip ${kasirCat===c?'on':''}" data-cat="${esc(c)}">${esc(c)}</button>`).join("");
+  document.querySelectorAll("#kasirChips .chip").forEach(b=>{
+    b.addEventListener("click", ()=>{ kasirCat = b.dataset.cat; renderKasir(); });
+  });
+}
+function renderMenuGrid(){
+  const items = state.menu.filter(m => kasirCat==="Semua" || m.kategori===kasirCat);
+  if(!items.length){ $("menuGrid").innerHTML = `<div class="cart-empty">Belum ada menu di kategori ini.</div>`; return; }
+  $("menuGrid").innerHTML = items.map(m=>{
+    const q = cart[m.id]||0, habis = m.stok<=0;
+    return `<div class="card ${q>0?'in':''} ${habis?'habis':''}" data-add="${m.id}">
+      <div><div class="nm">${esc(m.nama)}</div><div class="pr">${rp(m.harga)}</div></div>
+      <div>${habis ? '<span class="habis-badge">HABIS</span>' : `<div class="stk">Stok: ${m.stok}</div>`}</div>
+      <div class="inqty">${q}</div>
+    </div>`;
+  }).join("");
+  document.querySelectorAll("#menuGrid .card").forEach(c=>{
+    c.addEventListener("click", ()=>{
+      const m = state.menu.find(x=>x.id===c.dataset.add);
+      if(!m || m.stok<=0) return;
+      const cur = cart[m.id]||0;
+      if(cur >= m.stok){ toast("Stok "+m.nama+" tidak cukup"); return; }
+      cart[m.id] = cur+1; renderKasir();
+    });
+  });
+}
+function renderCart(){
+  const list = $("cartList");
+  const ids = Object.keys(cart).filter(id => cart[id]>0);
+  if(!ids.length){
+    list.innerHTML = `<div class="cart-empty">Keranjang kosong.<br>Ketuk menu di atas untuk menambah.</div>`;
+  } else {
+    list.innerHTML = ids.map(id=>{
+      const m = state.menu.find(x=>x.id===id); if(!m) return "";
+      return `<div class="crow">
+        <div class="cn"><div class="n">${esc(m.nama)}</div><div class="p">${rp(m.harga)} / item</div></div>
+        <button class="qtybtn" data-dec="${id}">−</button>
+        <div class="q">${cart[id]}</div>
+        <button class="qtybtn" data-inc="${id}">+</button>
+        <div class="sub">${rp(m.harga*cart[id])}</div>
+      </div>`;
+    }).join("");
+    list.querySelectorAll("[data-dec]").forEach(b=>b.addEventListener("click", ()=>{
+      const id=b.dataset.dec; cart[id]--; if(cart[id]<=0) delete cart[id]; renderKasir();
+    }));
+    list.querySelectorAll("[data-inc]").forEach(b=>b.addEventListener("click", ()=>{
+      const id=b.dataset.inc; const m=state.menu.find(x=>x.id===id);
+      if(m && cart[id] >= m.stok){ toast("Stok "+m.nama+" tidak cukup"); return; }
+      cart[id]++; renderKasir();
+    }));
+  }
+  $("cartTotal").textContent = rp(cartTotal());
+  renderPayState();
+}
+function renderQuickCash(){
+  const denoms = [10000,20000,50000,100000];
+  $("quickCash").innerHTML =
+    `<button class="qc" data-qc="pas">Uang Pas</button>` +
+    denoms.map(d=>`<button class="qc" data-qc="${d}">${rp(d)}</button>`).join("");
+  document.querySelectorAll("#quickCash .qc").forEach(b=>b.addEventListener("click", ()=>{
+    if(b.dataset.qc==="pas"){ $("bayarInput").value = cartTotal(); }
+    else { $("bayarInput").value = b.dataset.qc; }
+    renderPayState();
+  }));
+}
+function renderPayState(){
+  const total = cartTotal();
+  const bayar = parseFloat($("bayarInput").value)||0;
+  const info = $("kembalianInfo");
+  if(cartCount()===0){ info.textContent=""; info.className="kembalian"; $("btnBayar").disabled = true; return; }
+  if(bayar<=0){ info.textContent=""; info.className="kembalian"; $("btnBayar").disabled = true; return; }
+  if(bayar < total){
+    info.textContent = "Kurang " + rp(total-bayar);
+    info.className = "kembalian kurang";
+    $("btnBayar").disabled = true;
+  } else {
+    info.textContent = "Kembalian: " + rp(bayar-total);
+    info.className = "kembalian";
+    $("btnBayar").disabled = false;
+  }
+}
+function renderKasir(){ renderChips(); renderMenuGrid(); renderCart(); }
+
+/* ---------- struk WhatsApp ---------- */
+function receiptText(tx){
+  const lines = [];
+  lines.push("*" + (state.settings.cafeName || DEFAULT_CAFE_NAME) + "*");
+  lines.push(fmtDateTime(tx.ts));
+  if(tx.meja) lines.push("Meja: " + tx.meja);
+  lines.push("--------------------------");
+  tx.items.forEach(it=>{ lines.push(it.nama+" ×"+it.qty+" — "+rp(it.harga*it.qty)); });
+  lines.push("--------------------------");
+  lines.push("Total: "+rp(tx.total));
+  lines.push("Bayar: "+rp(tx.bayar));
+  lines.push("Kembalian: "+rp(tx.bayar - tx.total));
+  lines.push("");
+  lines.push("Terima kasih 🙏");
+  return lines.join("\n");
+}
+function waLink(tx){ return "https://wa.me/?text=" + encodeURIComponent(receiptText(tx)); }
+
+/* ---------- checkout ---------- */
+$("btnBayar").addEventListener("click", ()=>{
+  const total = cartTotal(); if(total<=0) return;
+  const bayar = parseFloat($("bayarInput").value)||0;
+  if(bayar < total){ toast("Uang bayar kurang"); return; }
+  const items = [];
+  for(const id in cart){
+    const m = state.menu.find(x=>x.id===id); if(!m) continue;
+    items.push({ id:m.id, nama:m.nama, harga:m.harga, qty:cart[id] });
+    m.stok = Math.max(0, m.stok - cart[id]);
+  }
+  const tx = {
+    id: uid(), ts: Date.now(),
+    meja: $("mejaInput").value.trim(),
+    items, total, bayar
+  };
+  state.transactions.push(tx);
+  saveState();
+  cart = {};
+  $("mejaInput").value = ""; $("bayarInput").value = "";
+  renderHeader(); renderKasir(); renderRiwayat();
+  $("successDetail").textContent = "Total "+rp(tx.total)+" • Bayar "+rp(tx.bayar)+" • Kembalian "+rp(tx.bayar-tx.total);
+  $("btnWaAfter").href = waLink(tx);
+  $("successBox").classList.add("show");
+  toast("Transaksi tersimpan ✅");
+});
+$("bayarInput").addEventListener("input", renderPayState);
+</script>
+
+<script>
+/* ---------- render: riwayat + laporan ---------- */
+function dailyStats(){
+  const tx = todayTx();
+  const omzet = tx.reduce((a,t)=>a+t.total,0);
+  const sold = {};
+  tx.forEach(t=>t.items.forEach(it=>{ sold[it.nama] = (sold[it.nama]||0) + it.qty; }));
+  let best = null, bestQty = 0;
+  for(const n in sold){ if(sold[n] > bestQty){ bestQty = sold[n]; best = n; } }
+  const low = state.menu.filter(m=>m.stok<=5);
+  return { tx, omzet, best, bestQty, low };
+}
+function reportString(){
+  const s = dailyStats();
+  const name = state.settings.cafeName || DEFAULT_CAFE_NAME;
+  const lines = [];
+  lines.push("📊 LAPORAN HARIAN — " + name);
+  lines.push(fmtDateTime(Date.now()).split(" ").slice(0,4).join(" "));
+  lines.push("--------------------------");
+  lines.push("Omzet hari ini : " + rp(s.omzet));
+  lines.push("Jumlah transaksi: " + s.tx.length);
+  lines.push("Menu terlaris  : " + (s.best ? (s.best+" ("+s.bestQty+" terjual)") : "-"));
+  lines.push("");
+  lines.push("Stok menipis (≤5):");
+  if(s.low.length){ s.low.forEach(m=>lines.push("• "+m.nama+" — sisa "+m.stok)); }
+  else lines.push("• Tidak ada");
+  return lines.join("\n");
+}
+function renderRiwayat(){
+  const s = dailyStats();
+  $("sumOmzet").textContent = rp(s.omzet);
+  $("sumTx").textContent = s.tx.length;
+  $("sumBest").textContent = s.best ? (s.best+" ("+s.bestQty+")") : "—";
+  $("sumLow").innerHTML = s.low.length
+    ? s.low.map(m=>`<span class="lowstock">${esc(m.nama)}: ${m.stok}</span>`).join("<br>")
+    : "—";
+  $("reportText").value = reportString();
+  const list = $("txList");
+  if(!s.tx.length){
+    list.innerHTML = `<div class="cart-empty">Belum ada transaksi hari ini.</div>`;
+    return;
+  }
+  list.innerHTML = [...s.tx].reverse().map(tx=>`
+    <div class="tx">
+      <div class="thead"><span>${fmtTime(tx.ts)} WIB</span><span>${rp(tx.total)}</span></div>
+      <div class="tmeta">${tx.meja ? "Meja "+esc(tx.meja)+" • " : ""}${tx.items.reduce((a,i)=>a+i.qty,0)} item</div>
+      <div class="titems">${tx.items.map(it=>esc(it.nama)+" ×"+it.qty).join(", ")}</div>
+      <div class="ttotal"><span>Bayar ${rp(tx.bayar)}</span><span>Kembali ${rp(tx.bayar-tx.total)}</span></div>
+      <a class="btn btn-wa btn-small" style="margin-top:10px;" href="${waLink(tx)}" target="_blank" rel="noopener">📲 Struk WA</a>
+    </div>`).join("");
+}
+$("btnCopyReport").addEventListener("click", async ()=>{
+  const txt = $("reportText").value;
+  try{ await navigator.clipboard.writeText(txt); toast("Laporan tersalin 📋"); }
+  catch(e){
+    $("reportText").select(); document.execCommand("copy"); toast("Laporan tersalin 📋");
+  }
+});
+
+/* ---------- render: menu admin ---------- */
+function renderAdminMenu(){
+  const list = $("adminMenuList");
+  if(!state.menu.length){ list.innerHTML = `<div class="cart-empty">Belum ada menu. Tambahkan lewat formulir di atas.</div>`; return; }
+  const sorted = [...state.menu].sort((a,b)=> CATEGORIES.indexOf(a.kategori)-CATEGORIES.indexOf(b.kategori) || a.nama.localeCompare(b.nama));
+  list.innerHTML = sorted.map(m=>`
+    <div class="mrow">
+      <div class="mtop">
+        <div><div class="mn">${esc(m.nama)}</div><div class="mp">${esc(m.kategori)} • ${rp(m.harga)}</div></div>
+      </div>
+      <div class="mctl">
+        <span class="stk-lbl">Stok: ${m.stok}</span>
+        <button class="mini" data-stkdec="${m.id}">− Stok</button>
+        <button class="mini" data-stkinc="${m.id}">+ Stok</button>
+        <button class="mini" data-edit="${m.id}">✏️ Edit</button>
+        <button class="mini red" data-del="${m.id}">🗑️ Hapus</button>
+      </div>
+    </div>`).join("");
+  list.querySelectorAll("[data-stkdec]").forEach(b=>b.addEventListener("click", ()=>{
+    const m = state.menu.find(x=>x.id===b.dataset.stkdec); if(m){ m.stok = Math.max(0, m.stok-1); saveState(); renderAdminMenu(); renderKasir(); }
+  }));
+  list.querySelectorAll("[data-stkinc]").forEach(b=>b.addEventListener("click", ()=>{
+    const m = state.menu.find(x=>x.id===b.dataset.stkinc); if(m){ m.stok++; saveState(); renderAdminMenu(); renderKasir(); }
+  }));
+  list.querySelectorAll("[data-edit]").forEach(b=>b.addEventListener("click", ()=>{
+    const m = state.menu.find(x=>x.id===b.dataset.edit); if(!m) return;
+    $("fId").value = m.id; $("fNama").value = m.nama; $("fHarga").value = m.harga;
+    $("fStok").value = m.stok; $("fKategori").value = m.kategori;
+    $("menuFormTitle").textContent = "Edit Menu — " + m.nama;
+    $("btnCancelEdit").style.display = "block";
+    window.scrollTo({top:0, behavior:"smooth"});
+  }));
+  list.querySelectorAll("[data-del]").forEach(b=>b.addEventListener("click", ()=>{
+    const m = state.menu.find(x=>x.id===b.dataset.del); if(!m) return;
+    if(confirm('Hapus menu "'+m.nama+'"?')){ state.menu = state.menu.filter(x=>x.id!==m.id); saveState(); renderAdminMenu(); renderKasir(); toast("Menu dihapus"); }
+  }));
+}
+function resetMenuForm(){
+  $("fId").value=""; $("fNama").value=""; $("fHarga").value=""; $("fStok").value=""; $("fKategori").value="Kopi";
+  $("menuFormTitle").textContent = "Tambah Menu Baru";
+  $("btnCancelEdit").style.display = "none";
+}
+$("btnCancelEdit").addEventListener("click", resetMenuForm);
+$("btnSaveMenu").addEventListener("click", ()=>{
+  const nama = $("fNama").value.trim();
+  const harga = parseFloat($("fHarga").value);
+  const stok = parseInt($("fStok").value, 10);
+  const kategori = $("fKategori").value;
+  if(!nama){ toast("Nama menu wajib diisi"); return; }
+  if(isNaN(harga) || harga < 0){ toast("Harga tidak valid"); return; }
+  if(isNaN(stok) || stok < 0){ toast("Stok tidak valid"); return; }
+  const id = $("fId").value;
+  if(id){
+    const m = state.menu.find(x=>x.id===id);
+    if(m){ m.nama=nama; m.harga=harga; m.stok=stok; m.kategori=kategori; }
+    toast("Menu diperbarui ✅");
+  } else {
+    state.menu.push({ id: uid(), nama, harga, stok, kategori });
+    toast("Menu ditambahkan ✅");
+  }
+  saveState(); resetMenuForm(); renderAdminMenu(); renderKasir();
+});
+
+/* ---------- pengaturan ---------- */
+function renderSettings(){ $("setCafeName").value = state.settings.cafeName || DEFAULT_CAFE_NAME; }
+$("btnSaveCafeName").addEventListener("click", ()=>{
+  const v = $("setCafeName").value.trim();
+  if(!v){ toast("Nama kafe tidak boleh kosong"); return; }
+  state.settings.cafeName = v; saveState(); renderHeader(); renderRiwayat();
+  toast("Nama kafe disimpan ✅");
+});
+$("btnChangePin").addEventListener("click", async ()=>{
+  const oldP = $("pinOld").value.trim(), n1 = $("pinNew").value.trim(), n2 = $("pinNew2").value.trim();
+  if(state.settings.pinHash){
+    if(await hashPin(oldP) !== state.settings.pinHash){ toast("PIN lama salah"); return; }
+  }
+  if(!validPinFormat(n1)){ toast("PIN baru harus 4–6 angka"); return; }
+  if(n1 !== n2){ toast("Pengulangan PIN baru tidak sama"); return; }
+  state.settings.pinHash = await hashPin(n1); saveState();
+  $("pinOld").value = $("pinNew").value = $("pinNew2").value = "";
+  toast("PIN berhasil diganti ✅");
+});
+$("btnExport").addEventListener("click", ()=>{
+  const blob = new Blob([JSON.stringify(state, null, 2)], {type:"application/json"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "cadangan-kasir-kafe-" + todayStr() + ".json";
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 2000);
+  toast("Berkas cadangan diunduh ⬇️");
+});
+$("btnImport").addEventListener("click", ()=>{
+  const f = $("importFile").files[0];
+  if(!f){ toast("Pilih berkas cadangan dulu"); return; }
+  const r = new FileReader();
+  r.onload = ()=>{
+    try{
+      const s = JSON.parse(r.result);
+      if(!s || !Array.isArray(s.menu) || !s.settings || !Array.isArray(s.transactions)) throw new Error("format");
+      if(!confirm("Pulihkan data dari cadangan? Data saat ini akan DIGANTI.")) return;
+      state = s; saveState();
+      renderHeader(); renderKasir(); renderRiwayat(); renderAdminMenu(); renderSettings();
+      toast("Data berhasil dipulihkan ✅");
+    }catch(e){ toast("Berkas cadangan tidak valid"); }
+  };
+  r.readAsText(f);
+});
+$("btnReset").addEventListener("click", ()=>{
+  if(!confirm("Yakin reset SEMUA data? Menu, stok, transaksi, dan PIN akan dihapus dan kembali seperti baru.")) return;
+  if(!confirm("Sekali lagi: tindakan ini TIDAK bisa dibatalkan. Lanjutkan reset?")) return;
+  localStorage.removeItem(LS_KEY);
+  state = loadState();
+  cart = {}; unlockedTabs.clear();
+  renderHeader(); renderKasir(); renderRiwayat(); renderAdminMenu(); renderSettings();
+  showTab("kasir");
+  toast("Aplikasi direset seperti baru");
+});
+
+/* ---------- tab + gerbang PIN ---------- */
+const unlockedTabs = new Set();
+let currentTab = "kasir";
+let pinMode = null;      // "create" | "enter" | "create2"
+let pinTargetTab = null;
+let pinTemp = null;
+
+function showTab(name){
+  currentTab = name;
+  document.querySelectorAll("nav.tabbar button").forEach(b=>b.classList.toggle("on", b.dataset.tab===name));
+  document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));
+  $("view-"+name).classList.add("active");
+  if(name==="riwayat") renderRiwayat();
+  if(name==="menu") renderAdminMenu();
+  if(name==="pengaturan") renderSettings();
+  window.scrollTo({top:0});
+}
+function openPin(mode, target){
+  pinMode = mode; pinTargetTab = target;
+  $("pinErr").textContent = ""; $("pinInput").value = ""; $("pinInput2").value = "";
+  if(mode==="create"){
+    $("pinTitle").textContent = "Buat PIN Pemilik";
+    $("pinDesc").textContent = "Pertama kali: buat PIN 4–6 angka untuk tab Menu & Pengaturan.";
+    $("pinInput2").style.display = "block";
+  } else {
+    $("pinTitle").textContent = "Masukkan PIN";
+    $("pinDesc").textContent = "Tab ini khusus pemilik.";
+    $("pinInput2").style.display = "none";
+  }
+  $("pinOverlay").classList.add("show");
+  setTimeout(()=>$("pinInput").focus(), 60);
+}
+function closePin(){ $("pinOverlay").classList.remove("show"); pinMode = null; pinTargetTab = null; }
+$("pinCancel").addEventListener("click", closePin);
+$("pinOk").addEventListener("click", async ()=>{
+  const v = $("pinInput").value.trim();
+  if(pinMode==="create"){
+    if(!validPinFormat(v)){ $("pinErr").textContent = "PIN harus 4–6 angka."; return; }
+    const v2 = $("pinInput2").value.trim();
+    if(v !== v2){ $("pinErr").textContent = "Pengulangan PIN tidak sama."; return; }
+    state.settings.pinHash = await hashPin(v); saveState();
+    unlockedTabs.add(pinTargetTab);
+    const t = pinTargetTab; closePin(); showTab(t);
+    toast("PIN pemilik dibuat ✅");
+  } else {
+    if(await hashPin(v) === state.settings.pinHash){
+      unlockedTabs.add(pinTargetTab);
+      const t = pinTargetTab; closePin(); showTab(t);
+    } else {
+      $("pinErr").textContent = "PIN salah, coba lagi.";
+      $("pinInput").value = "";
+    }
+  }
+});
+$("pinInput").addEventListener("keydown", e=>{ if(e.key==="Enter") $("pinOk").click(); });
+
+document.querySelectorAll("nav.tabbar button").forEach(b=>{
+  b.addEventListener("click", ()=>{
+    const tab = b.dataset.tab;
+    if(tab==="menu" || tab==="pengaturan"){
+      if(unlockedTabs.has(tab)){ showTab(tab); return; }
+      if(!state.settings.pinHash){ openPin("create", tab); return; }
+      openPin("enter", tab); return;
+    }
+    showTab(tab);
+  });
+});
+
+/* ---------- init ---------- */
+renderHeader();
+renderQuickCash();
+renderKasir();
+renderRiwayat();
+if("serviceWorker" in navigator){
+  window.addEventListener("load", ()=>{
+    navigator.serviceWorker.register("./sw.js").catch(()=>{});
+  });
+}
+</script>
+</body>
+</html>
