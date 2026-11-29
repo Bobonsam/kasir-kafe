@@ -256,6 +256,13 @@
   }
   textarea.report:focus{outline:none; border-color:var(--caramel); box-shadow:0 0 0 3px rgba(201,123,45,.18);}
 
+  /* lampiran laporan mingguan + bulanan (di dalam kotak Laporan Harian) */
+  .repattach{margin-top:16px; border-top:2px dashed var(--cream2); padding-top:13px;}
+  .repattach-t{font-family:var(--font-display); font-size:17px; font-weight:700; color:var(--espresso);}
+  .repdesc{margin:4px 0 2px; font-size:13px; color:var(--muted);}
+  .replab{margin-top:12px; font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:.6px; color:var(--brown);}
+  .repattach .rowflex .btn{flex:1; width:auto; margin-top:8px;}
+
   /* menu admin */
   .mrow{
     background:var(--paper); border:1px solid #efdfc2; border-radius:var(--radius); box-shadow:var(--shadow-sm);
@@ -600,6 +607,20 @@
     <div class="formbox">
       <textarea class="report" id="reportText" readonly></textarea>
       <button class="btn btn-brown" id="btnCopyReport">📋 Salin Laporan</button>
+      <div class="repattach">
+        <div class="repattach-t">📎 Lampiran Laporan</div>
+        <p class="repdesc">Unduh sebagai berkas .txt atau salin isinya, siap dilampirkan. Mingguan = 7 hari terakhir (termasuk hari ini) • Bulanan = bulan ini.</p>
+        <div class="replab">Laporan Mingguan</div>
+        <div class="rowflex">
+          <button class="btn btn-brown" id="btnDlWeekly">📥 Unduh</button>
+          <button class="btn btn-ghost" id="btnCopyWeekly">📋 Salin</button>
+        </div>
+        <div class="replab">Laporan Bulanan</div>
+        <div class="rowflex">
+          <button class="btn btn-brown" id="btnDlMonthly">📥 Unduh</button>
+          <button class="btn btn-ghost" id="btnCopyMonthly">📋 Salin</button>
+        </div>
+      </div>
     </div>
 
     <div id="inboxSection" style="display:none;">
@@ -1197,6 +1218,148 @@ $("btnCopyReport").addEventListener("click", async ()=>{
     $("reportText").select(); document.execCommand("copy"); toast("Laporan tersalin 📋");
   }
 });
+
+/* ---------- laporan mingguan + bulanan (lampiran .txt) ----------
+   Agregasi memakai aturan yang SAMA PERSIS dengan laporan harian: semua
+   transaksi di state.transactions yang tanggal lokalnya masuk rentang ikut
+   terhitung (tanpa menyaring origin/status), omzet dari t.total, rincian
+   item dari it.harga × it.qty. Tidak ada jalur akuntansi kedua. Kategori
+   item dicari dari menu saat ini (id → kategori, cadangan: nama); item yang
+   menunya sudah dihapus masuk ember "Lainnya". */
+const HARI_PENDEK = ["Min","Sen","Sel","Rab","Kam","Jum","Sab"];
+const BLN_PENDEK = ["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"];
+function fmtDateFull(d){ return fmtDateTime(d.getTime()).split(" ").slice(0,4).join(" "); }
+function fmtDateShort(d){ return HARI_PENDEK[d.getDay()]+", "+d.getDate()+" "+BLN_PENDEK[d.getMonth()]+" "+d.getFullYear(); }
+function startOfDay(d){ const x = new Date(d); x.setHours(0,0,0,0); return x; }
+function periodRange(kind){
+  const end = startOfDay(new Date());
+  let start;
+  if(kind === "mingguan"){ start = new Date(end); start.setDate(start.getDate()-6); }
+  else { start = new Date(end.getFullYear(), end.getMonth(), 1); }
+  return { start, end };
+}
+function periodStats(kind){
+  const { start, end } = periodRange(kind);
+  const days = Math.round((end - start)/86400000) + 1;
+  const perDay = [];
+  const byKey = {};
+  for(let i=0;i<days;i++){
+    const d = new Date(start); d.setDate(d.getDate()+i);
+    const p = { date:d, count:0, omzet:0 };
+    perDay.push(p); byKey[todayStr(d)] = p;
+  }
+  const catOf = it => {
+    const m = state.menu.find(x=>x.id===it.id) || state.menu.find(x=>x.nama===it.nama);
+    return (m && m.kategori) ? m.kategori : "Lainnya";
+  };
+  let omzet = 0;
+  const sold = {}, cats = {};
+  const txs = state.transactions.filter(t => byKey.hasOwnProperty(todayStr(new Date(t.ts))));
+  txs.forEach(t=>{
+    omzet += t.total;
+    const p = byKey[todayStr(new Date(t.ts))];
+    p.count++; p.omzet += t.total;
+    t.items.forEach(it=>{
+      const rev = it.harga * it.qty;
+      const s = sold[it.nama] || (sold[it.nama] = {qty:0, rev:0});
+      s.qty += it.qty; s.rev += rev;
+      const cs = cats[catOf(it)] || (cats[catOf(it)] = {qty:0, rev:0});
+      cs.qty += it.qty; cs.rev += rev;
+    });
+  });
+  const top = Object.keys(sold).map(n=>({ nama:n, qty:sold[n].qty, rev:sold[n].rev }))
+    .sort((a,b)=> (b.qty - a.qty) || (b.rev - a.rev)).slice(0,5);
+  const catList = Object.keys(cats).map(c=>({ nama:c, qty:cats[c].qty, rev:cats[c].rev }))
+    .sort((a,b)=> b.rev - a.rev);
+  let bestDay = null;
+  perDay.forEach(p=>{ if(p.omzet > 0 && (!bestDay || p.omzet > bestDay.omzet)) bestDay = p; });
+  const low = state.menu.filter(m=>m.stok<=5);
+  return { start, end, days, perDay, txs, omzet, top, catList, bestDay, low };
+}
+function periodReportString(kind){
+  const s = periodStats(kind);
+  const name = state.settings.cafeName || DEFAULT_CAFE_NAME;
+  const L = [];
+  L.push("📊 LAPORAN " + (kind === "mingguan" ? "MINGGUAN" : "BULANAN") + " — " + name);
+  L.push("Periode: " + fmtDateFull(s.start) + " s.d. " + fmtDateFull(s.end));
+  L.push("--------------------------");
+  L.push("Total omzet      : " + rp(s.omzet));
+  L.push("Total transaksi  : " + s.txs.length);
+  L.push("Rata-rata per hari: " + rp(Math.round(s.omzet / s.days)) + " (" + s.days + " hari)");
+  if(!s.txs.length) L.push("Belum ada transaksi pada periode ini.");
+  L.push("");
+  L.push("Rincian per hari:");
+  s.perDay.forEach(p=>{ L.push("• " + fmtDateShort(p.date) + " — " + p.count + " transaksi — " + rp(p.omzet)); });
+  if(kind === "mingguan"){
+    L.push("");
+    L.push("Hari terbaik: " + (s.bestDay
+      ? (fmtDateFull(s.bestDay.date) + " — " + rp(s.bestDay.omzet) + " (" + s.bestDay.count + " transaksi)")
+      : "-"));
+  }
+  if(kind === "bulanan"){
+    L.push("");
+    L.push("Subtotal per minggu:");
+    for(let w=0; w<5; w++){
+      const dFrom = w*7 + 1;
+      if(dFrom > s.end.getDate()) break;
+      const dTo = Math.min(dFrom + 6, s.end.getDate());
+      const rows = s.perDay.filter(p=>{ const d = p.date.getDate(); return d >= dFrom && d <= dTo; });
+      const c = rows.reduce((a,p)=>a+p.count,0), o = rows.reduce((a,p)=>a+p.omzet,0);
+      L.push("• Minggu " + (w+1) + " (" + dFrom + "–" + dTo + " " + BLN_PENDEK[s.end.getMonth()] + " " + s.end.getFullYear() + ") — " + c + " transaksi — " + rp(o));
+    }
+  }
+  L.push("");
+  L.push("Menu terlaris (5 besar):");
+  if(s.top.length){ s.top.forEach((t,i)=>{ L.push((i+1) + ". " + t.nama + " — " + t.qty + " terjual — " + rp(t.rev)); }); }
+  else L.push("• Tidak ada");
+  L.push("");
+  L.push("Omzet per kategori:");
+  if(s.catList.length){ s.catList.forEach(c=>{ L.push("• " + c.nama + " — " + c.qty + " item — " + rp(c.rev)); }); }
+  else L.push("• Tidak ada");
+  L.push("");
+  L.push("Stok menipis (≤5):");
+  if(s.low.length){ s.low.forEach(m=>L.push("• " + m.nama + " — sisa " + m.stok)); }
+  else L.push("• Tidak ada");
+  return L.join("\n");
+}
+function cafeSlug(){
+  const n = (state.settings.cafeName || DEFAULT_CAFE_NAME).toLowerCase().replace(/[^a-z0-9]+/g,"");
+  return n || "kafe";
+}
+function periodFileName(kind){
+  const { start, end } = periodRange(kind);
+  if(kind === "mingguan") return "laporan-mingguan-" + cafeSlug() + "-" + todayStr(start) + "_sd_" + todayStr(end) + ".txt";
+  return "laporan-bulanan-" + cafeSlug() + "-" + end.getFullYear() + "-" + String(end.getMonth()+1).padStart(2,"0") + ".txt";
+}
+function downloadTextFile(filename, text){
+  const blob = new Blob([text], {type:"text/plain;charset=utf-8"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 2000);
+}
+async function copyReportText(txt){
+  try{ await navigator.clipboard.writeText(txt); toast("Laporan tersalin 📋"); }
+  catch(e){
+    const ta = document.createElement("textarea");
+    ta.value = txt; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    try{ document.execCommand("copy"); toast("Laporan tersalin 📋"); }
+    catch(_){ toast("Gagal menyalin laporan"); }
+    ta.remove();
+  }
+}
+$("btnDlWeekly").addEventListener("click", ()=>{
+  downloadTextFile(periodFileName("mingguan"), periodReportString("mingguan"));
+  toast("Laporan mingguan diunduh ⬇️");
+});
+$("btnDlMonthly").addEventListener("click", ()=>{
+  downloadTextFile(periodFileName("bulanan"), periodReportString("bulanan"));
+  toast("Laporan bulanan diunduh ⬇️");
+});
+$("btnCopyWeekly").addEventListener("click", ()=>copyReportText(periodReportString("mingguan")));
+$("btnCopyMonthly").addEventListener("click", ()=>copyReportText(periodReportString("bulanan")));
 
 /* ---------- foto produk (formulir menu) ----------
    Foto WAJIB dikompres di sisi klien sebelum disimpan: katalog tersinkron
