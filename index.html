@@ -207,6 +207,53 @@
   .totalrow .v{font-family:var(--font-display); font-size:29px; font-weight:900; color:var(--espresso);}
   .kembalian{margin-top:8px; font-size:17px; font-weight:800; color:var(--green); text-align:right; min-height:23px;}
   .kembalian.kurang{color:var(--red);}
+
+  /* metode pembayaran (v2.7): pilihan tersegmentasi Tunai | QRIS */
+  .paymethod{display:flex; gap:8px;}
+  .pm-btn{
+    flex:1; min-height:52px; padding:12px 10px; border-radius:14px; cursor:pointer;
+    border:2px solid #e3d0ab; background:var(--cream); color:var(--brown);
+    font-size:17px; font-weight:800;
+    transition:background .15s ease, transform .15s ease, border-color .15s ease, color .15s ease;
+  }
+  .pm-btn:active{transform:scale(.97);}
+  .pm-btn.on{
+    background:linear-gradient(160deg,#4a2f1a, var(--espresso)); color:#fff7ea; border-color:var(--espresso);
+    box-shadow:0 5px 14px rgba(43,26,18,.25);
+  }
+
+  /* lencana metode di kartu transaksi */
+  .badgerow{display:flex; flex-wrap:wrap; gap:6px; align-items:center;}
+  .metodechip{display:inline-block; font-size:12px; font-weight:800; padding:2px 9px; border-radius:999px; margin-top:4px;}
+  .metodechip.tunai{background:#eafaf0; color:#226b41; border:1px solid #bfe6cf;}
+  .metodechip.qris{background:#fdf3e0; color:#8a5a12; border:1px solid #e5cf9f;}
+
+  /* overlay pembayaran QRIS (v2.7) */
+  .qrisbox{
+    background:var(--paper); border-radius:22px; padding:24px; width:100%; max-width:380px;
+    text-align:center; box-shadow:0 18px 44px rgba(30,17,7,.4);
+    border-top:4px solid var(--caramel);
+  }
+  .qrisbox .qcafe{font-family:var(--font-display); font-size:23px; font-weight:900; color:var(--espresso); line-height:1.1;}
+  .qrisbox .qlabel{font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:.14em; color:var(--accent-ink); margin:2px 0 12px;}
+  .qrisbox img.qimg{
+    width:100%; max-width:300px; aspect-ratio:1/1; object-fit:contain; margin:0 auto;
+    background:#fff; border:2px solid #e3d0ab; border-radius:16px; padding:10px;
+  }
+  .qrisbox .qnophoto{
+    border:2px dashed #d9bd8f; border-radius:16px; background:#fff8ec; color:var(--muted);
+    padding:22px 16px; font-size:15px; line-height:1.45;
+  }
+  .qrisbox .qtotlbl{margin-top:14px; font-size:13px; font-weight:700; color:var(--brown); text-transform:uppercase; letter-spacing:.6px;}
+  .qrisbox .qtotal{font-family:var(--font-display); font-size:40px; font-weight:900; color:var(--espresso); line-height:1.1;}
+  .qrisbox .qnote{margin:6px 0 2px; color:var(--muted); font-size:13px; line-height:1.45;}
+
+  /* pratinjau kode QRIS di Pengaturan */
+  .qrissbox{
+    border:2px dashed #d9bd8f; border-radius:12px; overflow:hidden; background:#fff;
+    display:flex; align-items:center; justify-content:center; padding:10px;
+  }
+  .qrissbox img{width:100%; max-width:240px; aspect-ratio:1/1; object-fit:contain; display:block;}
   .btn{
     display:block; width:100%; padding:16px; font-size:18px; font-weight:800; border:none; border-radius:14px;
     cursor:pointer; margin-top:12px; text-align:center; text-decoration:none;
@@ -578,6 +625,13 @@
         <input id="mejaInput" type="text" inputmode="text" placeholder="cth: 5" autocomplete="off">
       </div>
       <div class="field">
+        <label>Metode Pembayaran</label>
+        <div class="paymethod" id="payMethod">
+          <button type="button" class="pm-btn on" data-pm="tunai">💵 Tunai</button>
+          <button type="button" class="pm-btn" data-pm="qris">📱 QRIS</button>
+        </div>
+      </div>
+      <div class="field" id="cashField">
         <label for="bayarInput">Uang Bayar (Rp)</label>
         <input id="bayarInput" type="number" inputmode="numeric" min="0" placeholder="cth: 50000">
         <div class="quickcash" id="quickCash"></div>
@@ -714,6 +768,21 @@
     </div>
 
     <div class="setbox">
+      <h3>📱 Kode QRIS</h3>
+      <p class="desc">Pasang gambar kode QRIS kafe di sini. Saat pelanggan membayar dengan QRIS, kode ini tampil besar di layar kasir untuk dipindai. Gambar dikompres ringan dengan kualitas tinggi (maks 900px, plafon ±150 KB) agar tetap tajam dan terbaca alat pindai, lalu ikut tersinkron ke perangkat kasir.</p>
+      <div class="qrissbox">
+        <img id="setQrisImg" alt="Kode QRIS kafe" style="display:none;">
+        <div class="fotoph" id="setQrisPlaceholder">Belum ada kode QRIS terpasang.</div>
+      </div>
+      <p class="fotoinfo" id="setQrisInfo"></p>
+      <div class="field">
+        <label for="setQrisFile">Pilih Gambar Kode QRIS</label>
+        <input id="setQrisFile" type="file" accept="image/*">
+      </div>
+      <button class="btn btn-ghost" id="btnQrisRemove" style="display:none;">🗑️ Hapus Kode QRIS</button>
+    </div>
+
+    <div class="setbox">
       <h3>Ganti PIN</h3>
       <p class="desc">PIN dipakai untuk membuka tab Menu dan Pengaturan.</p>
       <div class="field" style="margin-top:0;">
@@ -821,6 +890,21 @@
   </div>
 </div>
 
+<!-- Overlay pembayaran QRIS (v2.7) -->
+<div class="overlay" id="qrisOverlay">
+  <div class="qrisbox">
+    <div class="qcafe" id="qrisCafeName">Delobby 27</div>
+    <div class="qlabel">Pembayaran QRIS</div>
+    <img class="qimg" id="qrisImg" alt="Kode QRIS — pindai untuk membayar">
+    <div class="qnophoto" id="qrisNoImg" style="display:none;">Kode QRIS belum dipasang pemilik.<br>Pelanggan tetap dapat membayar memakai kode QRIS kafe yang tersedia, lalu kasir mencatat pembayaran ini sebagai QRIS.</div>
+    <div class="qtotlbl">Total yang Dibayar</div>
+    <div class="qtotal" id="qrisTotal">Rp0</div>
+    <p class="qnote">Pelanggan memindai kode di atas, lalu memasukkan nominal persis sebesar total ini di aplikasi pembayarannya.</p>
+    <button class="btn btn-primary" id="btnQrisConfirm">✅ Pembayaran Diterima</button>
+    <button class="btn btn-ghost" id="btnQrisCancel">Batal</button>
+  </div>
+</div>
+
 <!-- PIN overlay -->
 <div class="overlay" id="pinOverlay">
   <div class="pinbox">
@@ -894,7 +978,7 @@ function uid(){
 
 function seedState(){
   return {
-    settings: { cafeName: DEFAULT_CAFE_NAME, pinHash: null },
+    settings: { cafeName: DEFAULT_CAFE_NAME, pinHash: null, qrisImage: null },
     sync: { role: null, storeCode: null },
     menu: SEED_MENU.map(m => ({ id: uid(), ...m })),
     transactions: []
@@ -919,7 +1003,10 @@ function loadState(){
     if(!s.sync || typeof s.sync !== "object") s.sync = { role: null, storeCode: null };
     if(!("role" in s.sync)) s.sync.role = null;
     if(!("storeCode" in s.sync)) s.sync.storeCode = null;
-    s.transactions.forEach(t=>{ if(!t.origin) t.origin = "local"; if(!t.status) t.status = "local"; });
+    // Migrasi v2.7: gambar QRIS (cadangan lama belum punya → null) + metode
+    // pembayaran transaksi (transaksi lama tanpa metode = tunai).
+    if(!("qrisImage" in s.settings)) s.settings.qrisImage = null;
+    s.transactions.forEach(t=>{ if(!t.origin) t.origin = "local"; if(!t.status) t.status = "local"; if(!t.metode) t.metode = "tunai"; });
     return s;
   }catch(e){
     // State rusak/tidak terbaca: mulai dari state awal di memori (tanpa tulis,
@@ -1057,10 +1144,36 @@ function renderQuickCash(){
     renderPayState();
   }));
 }
+/* ---------- metode pembayaran (v2.7): Tunai | QRIS ----------
+   Setiap penjualan selesai tercatat dengan metode "tunai" | "qris".
+   Transaksi lama tanpa kolom metode diperlakukan sebagai "tunai"
+   (migrasi di loadState/impor + txMetode sebagai pengaman baca). */
+let payMethod = "tunai";
+function txMetode(tx){ return tx && tx.metode === "qris" ? "qris" : "tunai"; }
+function renderPayMethod(){
+  document.querySelectorAll("#payMethod .pm-btn").forEach(b=>b.classList.toggle("on", b.dataset.pm === payMethod));
+  $("cashField").style.display = payMethod === "qris" ? "none" : "";
+  $("btnBayar").textContent = payMethod === "qris" ? "📱 Bayar dengan QRIS" : "Bayar / Selesai";
+  renderPayState();
+}
+document.querySelectorAll("#payMethod .pm-btn").forEach(b=>b.addEventListener("click", ()=>{
+  payMethod = b.dataset.pm === "qris" ? "qris" : "tunai";
+  renderPayMethod();
+}));
+
 function renderPayState(){
   const total = cartTotal();
-  const bayar = parseFloat($("bayarInput").value)||0;
   const info = $("kembalianInfo");
+  if(payMethod === "qris"){
+    // Jalur QRIS: tidak ada uang bayar/kembalian — tombol aktif selama
+    // keranjang berisi; pembayaran dikonfirmasi lewat overlay kode QRIS.
+    if(cartCount()===0){ info.textContent=""; info.className="kembalian"; $("btnBayar").disabled = true; return; }
+    info.textContent = "QRIS — pelanggan memindai kode, tanpa kembalian.";
+    info.className = "kembalian";
+    $("btnBayar").disabled = false;
+    return;
+  }
+  const bayar = parseFloat($("bayarInput").value)||0;
   if(cartCount()===0){ info.textContent=""; info.className="kembalian"; $("btnBayar").disabled = true; return; }
   if(bayar<=0){ info.textContent=""; info.className="kembalian"; $("btnBayar").disabled = true; return; }
   if(bayar < total){
@@ -1085,8 +1198,12 @@ function receiptText(tx){
   tx.items.forEach(it=>{ lines.push(it.nama+" ×"+it.qty+" — "+rp(it.harga*it.qty)); });
   lines.push("--------------------------");
   lines.push("Total: "+rp(tx.total));
-  lines.push("Bayar: "+rp(tx.bayar));
-  lines.push("Kembalian: "+rp(tx.bayar - tx.total));
+  if(txMetode(tx) === "qris"){
+    lines.push("Bayar: QRIS");
+  } else {
+    lines.push("Bayar: Tunai " + rp(tx.bayar));
+    lines.push("Kembalian: "+rp(tx.bayar - tx.total));
+  }
   lines.push("");
   lines.push("Terima kasih 🙏");
   return lines.join("\n");
@@ -1094,10 +1211,11 @@ function receiptText(tx){
 function waLink(tx){ return "https://wa.me/?text=" + encodeURIComponent(receiptText(tx)); }
 
 /* ---------- checkout ---------- */
-$("btnBayar").addEventListener("click", ()=>{
-  const total = cartTotal(); if(total<=0) return;
-  const bayar = parseFloat($("bayarInput").value)||0;
-  if(bayar < total){ toast("Uang bayar kurang"); return; }
+/* Satu-satunya jalur menyelesaikan penjualan, dipakai tunai maupun QRIS:
+   stok berkurang, transaksi tersimpan dengan metodenya, penjualan kasir
+   diterbitkan ke pemilik, keranjang dikosongkan, metode kembali ke tunai. */
+function completeSale(metode, bayar){
+  const total = cartTotal(); if(total<=0) return null;
   const items = [];
   for(const id in cart){
     const m = state.menu.find(x=>x.id===id); if(!m) continue;
@@ -1109,6 +1227,7 @@ $("btnBayar").addEventListener("click", ()=>{
     id: uid(), ts: Date.now(),
     meja: $("mejaInput").value.trim(),
     items, total, bayar,
+    metode: metode === "qris" ? "qris" : "tunai",
     origin: isKasir ? "kasir" : "local",
     status: isKasir ? "menunggu" : "local"
   };
@@ -1118,18 +1237,73 @@ $("btnBayar").addEventListener("click", ()=>{
   if(isKasir && typeof publishSale === "function") publishSale(tx);
   cart = {};
   $("mejaInput").value = ""; $("bayarInput").value = "";
+  payMethod = "tunai"; renderPayMethod();
   renderHeader(); renderKasir(); renderRiwayat();
-  $("successDetail").textContent = "Total "+rp(tx.total)+" • Bayar "+rp(tx.bayar)+" • Kembalian "+rp(tx.bayar-tx.total)
+  $("successDetail").textContent = (tx.metode === "qris"
+    ? "Total "+rp(tx.total)+" • Bayar: QRIS"
+    : "Total "+rp(tx.total)+" • Bayar "+rp(tx.bayar)+" • Kembalian "+rp(tx.bayar-tx.total))
     + (isKasir ? " • Status: ⏳ menunggu terkirim ke pemilik" : "");
   $("btnWaAfter").href = waLink(tx);
   $("successBox").classList.add("show");
   toast("Transaksi tersimpan ✅");
+  return tx;
+}
+$("btnBayar").addEventListener("click", ()=>{
+  const total = cartTotal(); if(total<=0) return;
+  if(payMethod === "qris"){ openQrisOverlay(); return; }
+  const bayar = parseFloat($("bayarInput").value)||0;
+  if(bayar < total){ toast("Uang bayar kurang"); return; }
+  completeSale("tunai", bayar);
 });
 $("bayarInput").addEventListener("input", renderPayState);
+
+/* ---------- overlay pembayaran QRIS (v2.7) ----------
+   Menampilkan kode QRIS statis kafe + total besar. Pelanggan memindai dan
+   memasukkan nominal sendiri di aplikasinya; kasir mengonfirmasi manual.
+   TANPA gateway dan TANPA deteksi pembayaran otomatis. Bila pemilik belum
+   memasang gambar, penjualan tetap bisa dicatat sebagai QRIS. */
+function openQrisOverlay(){
+  const total = cartTotal(); if(total<=0) return;
+  $("qrisCafeName").textContent = state.settings.cafeName || DEFAULT_CAFE_NAME;
+  $("qrisTotal").textContent = rp(total);
+  const img = state.settings.qrisImage || null;
+  if(img){
+    $("qrisImg").src = img; $("qrisImg").style.display = "block";
+    $("qrisNoImg").style.display = "none";
+    $("btnQrisConfirm").textContent = "✅ Pembayaran Diterima";
+  } else {
+    $("qrisImg").removeAttribute("src"); $("qrisImg").style.display = "none";
+    $("qrisNoImg").style.display = "block";
+    $("btnQrisConfirm").textContent = "📝 Catat sebagai QRIS";
+  }
+  $("qrisOverlay").classList.add("show");
+}
+function closeQrisOverlay(){ $("qrisOverlay").classList.remove("show"); }
+$("btnQrisCancel").addEventListener("click", closeQrisOverlay);
+$("btnQrisConfirm").addEventListener("click", ()=>{
+  const tx = completeSale("qris", cartTotal());
+  if(tx) closeQrisOverlay();
+});
 </script>
 
 <script>
 /* ---------- render: riwayat + laporan ---------- */
+/* Pemisahan pembayaran dari kumpulan transaksi yang SAMA dengan yang
+   dipakai total laporan — bukan jalur akuntansi kedua. Transaksi tanpa
+   metode (warisan) dihitung tunai. Kedua baris selalu menjumlah persis
+   ke total kumpulan itu. */
+function metodeSplit(txs){
+  const s = { tunai:{ n:0, sum:0 }, qris:{ n:0, sum:0 } };
+  (txs || []).forEach(t=>{ const m = txMetode(t); s[m].n++; s[m].sum += t.total; });
+  return s;
+}
+function metodeSplitLines(txs){
+  const s = metodeSplit(txs);
+  return [
+    "Tunai: " + s.tunai.n + " transaksi — " + rp(s.tunai.sum),
+    "QRIS: " + s.qris.n + " transaksi — " + rp(s.qris.sum)
+  ];
+}
 function dailyStats(){
   const tx = todayTx();
   const omzet = tx.reduce((a,t)=>a+t.total,0);
@@ -1149,6 +1323,10 @@ function reportString(){
   lines.push("--------------------------");
   lines.push("Omzet hari ini : " + rp(s.omzet));
   lines.push("Jumlah transaksi: " + s.tx.length);
+  const sp = metodeSplitLines(s.tx);
+  lines.push("Pembayaran:");
+  lines.push("• " + sp[0]);
+  lines.push("• " + sp[1]);
   lines.push("Menu terlaris  : " + (s.best ? (s.best+" ("+s.bestQty+" terjual)") : "-"));
   lines.push("");
   lines.push("Stok menipis (≤5):");
@@ -1168,14 +1346,21 @@ function txStatusChip(tx){
   if(role) return `<span class="statuschip sent">Di perangkat ini</span>`;
   return "";
 }
+function metodeChipHtml(tx){
+  return txMetode(tx) === "qris"
+    ? `<span class="metodechip qris">📱 QRIS</span>`
+    : `<span class="metodechip tunai">💵 Tunai</span>`;
+}
 function txCardHtml(tx){
   return `
     <div class="tx">
       <div class="thead"><span>${fmtTime(tx.ts)} WIB</span><span>${rp(tx.total)}</span></div>
       <div class="tmeta">${tx.meja ? "Meja "+esc(tx.meja)+" • " : ""}${tx.items.reduce((a,i)=>a+i.qty,0)} item</div>
       <div class="titems">${tx.items.map(it=>esc(it.nama)+" ×"+it.qty).join(", ")}</div>
-      <div class="ttotal"><span>Bayar ${rp(tx.bayar)}</span><span>Kembali ${rp(tx.bayar-tx.total)}</span></div>
-      ${txStatusChip(tx)}
+      ${txMetode(tx) === "qris"
+        ? `<div class="ttotal"><span>Bayar QRIS</span><span>Tanpa kembalian</span></div>`
+        : `<div class="ttotal"><span>Bayar ${rp(tx.bayar)}</span><span>Kembali ${rp(tx.bayar-tx.total)}</span></div>`}
+      <div class="badgerow">${metodeChipHtml(tx)}${txStatusChip(tx)}</div>
       <div><a class="btn btn-wa btn-small" style="margin-top:10px;" href="${waLink(tx)}" target="_blank" rel="noopener">📲 Struk WA</a></div>
     </div>`;
 }
@@ -1285,6 +1470,10 @@ function periodReportString(kind){
   L.push("--------------------------");
   L.push("Total omzet      : " + rp(s.omzet));
   L.push("Total transaksi  : " + s.txs.length);
+  const sp = metodeSplitLines(s.txs);
+  L.push("Pembayaran:");
+  L.push("• " + sp[0]);
+  L.push("• " + sp[1]);
   L.push("Rata-rata per hari: " + rp(Math.round(s.omzet / s.days)) + " (" + s.days + " hari)");
   if(!s.txs.length) L.push("Belum ada transaksi pada periode ini.");
   L.push("");
@@ -1433,6 +1622,87 @@ $("btnFotoRemove").addEventListener("click", ()=>{
   renderFotoPreview();
 });
 
+/* ---------- kode QRIS (Pengaturan) ----------
+   Gambar kode QRIS kafe untuk overlay pembayaran QRIS. Disiplin kompres
+   BEDA dari foto produk: kode QR harus tetap terbaca alat pindai, jadi
+   legibilitas diutamakan — maks 900px sisi terpanjang, JPEG kualitas 0,9,
+   PNG dipertahankan bila berkas asalnya memang kecil, plafon keras
+   ±150 KB (di atas itu kompres ulang bertahap; tetap di atas → ditolak).
+   Tersimpan sebagai data URL di settings.qrisImage dan ikut tersinkron ke
+   perangkat kasir lewat amplop meta pada katalog (lihat modul sinkron). */
+const QRIS_MAX_BYTES = 150000;
+function compressQrisFile(file){
+  return new Promise(resolve=>{
+    // PNG kecil dipertahankan apa adanya — tepi modul QR tetap renyah.
+    if(file.type === "image/png" && file.size <= QRIS_MAX_BYTES){
+      const r = new FileReader();
+      r.onload = ()=>resolve(r.result);
+      r.onerror = ()=>resolve(null);
+      r.readAsDataURL(file);
+      return;
+    }
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = ()=>{
+      URL.revokeObjectURL(url);
+      const attempt = (maxSide, q)=>{
+        const w0 = img.naturalWidth, h0 = img.naturalHeight;
+        if(!w0 || !h0) return null;
+        const sc = Math.min(1, maxSide / Math.max(w0, h0));
+        const cv = document.createElement("canvas");
+        cv.width = Math.max(1, Math.round(w0 * sc));
+        cv.height = Math.max(1, Math.round(h0 * sc));
+        const cx = cv.getContext("2d");
+        cx.fillStyle = "#ffffff"; cx.fillRect(0, 0, cv.width, cv.height);
+        cx.drawImage(img, 0, 0, cv.width, cv.height);
+        return cv.toDataURL("image/jpeg", q);
+      };
+      try{
+        let data = attempt(900, 0.9);
+        if(data && fotoBytes(data) > QRIS_MAX_BYTES) data = attempt(900, 0.8);
+        if(data && fotoBytes(data) > QRIS_MAX_BYTES) data = attempt(700, 0.75);
+        if(data && fotoBytes(data) > QRIS_MAX_BYTES) data = attempt(560, 0.65);
+        if(data && fotoBytes(data) > QRIS_MAX_BYTES) data = null;
+        resolve(data);
+      }catch(e){ resolve(null); }
+    };
+    img.onerror = ()=>{ URL.revokeObjectURL(url); resolve(null); };
+    img.src = url;
+  });
+}
+function renderQrisSetting(){
+  const img = $("setQrisImg"), ph = $("setQrisPlaceholder"), info = $("setQrisInfo"), rm = $("btnQrisRemove");
+  if(!img) return;
+  const data = state.settings.qrisImage || null;
+  if(data){
+    img.src = data; img.style.display = "block"; ph.style.display = "none";
+    info.textContent = "Ukuran tersimpan: ±" + Math.max(1, Math.round(fotoBytes(data) / 1024)) + " KB — ikut tersinkron ke perangkat kasir.";
+    rm.style.display = "block";
+  } else {
+    img.removeAttribute("src"); img.style.display = "none"; ph.style.display = "block";
+    info.textContent = "Belum ada kode QRIS. Pasang agar kasir bisa menampilkannya saat pelanggan membayar dengan QRIS.";
+    rm.style.display = "none";
+  }
+}
+$("setQrisFile").addEventListener("change", async ()=>{
+  const f = $("setQrisFile").files[0];
+  if(!f) return;
+  if(!/^image\//.test(f.type || "")){ toast("Berkas itu bukan gambar"); $("setQrisFile").value = ""; return; }
+  const data = await compressQrisFile(f);
+  if(!data){ toast("Gambar QRIS terlalu besar walau sudah dikompres — tidak dipasang"); $("setQrisFile").value = ""; return; }
+  state.settings.qrisImage = data;
+  saveState(); // pemilik: meta QRIS ikut diterbitkan ke kasir lewat katalog
+  renderQrisSetting();
+  $("setQrisFile").value = "";
+  toast("Kode QRIS terpasang (±" + Math.max(1, Math.round(fotoBytes(data) / 1024)) + " KB) ✅");
+});
+$("btnQrisRemove").addEventListener("click", ()=>{
+  state.settings.qrisImage = null;
+  saveState(); // penghapusan ikut tersinkron ke kasir
+  renderQrisSetting();
+  toast("Kode QRIS dihapus");
+});
+
 /* Kategori warisan (tidak lagi ada di pilihan bawaan, mis. "Makanan") tetap
    harus bisa dipilih saat mengedit item lama — kalau tidak, menyimpan edit
    akan diam-diam mengganti kategorinya. Tambahkan opsinya untuk sesi ini. */
@@ -1522,6 +1792,7 @@ $("btnSaveMenu").addEventListener("click", ()=>{
 /* ---------- pengaturan ---------- */
 function renderSettings(){
   $("setCafeName").value = state.settings.cafeName || DEFAULT_CAFE_NAME;
+  renderQrisSetting();
   if($("setRole")){
     $("setRole").value = (state.sync && state.sync.role) || "";
     $("setStoreCode").value = (state.sync && state.sync.storeCode) ? formatStoreCode(state.sync.storeCode) : "";
@@ -1568,7 +1839,8 @@ $("btnImport").addEventListener("click", ()=>{
       if(!state.sync || typeof state.sync !== "object") state.sync = { role: null, storeCode: null };
       if(!("role" in state.sync)) state.sync.role = null;
       if(!("storeCode" in state.sync)) state.sync.storeCode = null;
-      state.transactions.forEach(t=>{ if(!t.origin) t.origin = "local"; if(!t.status) t.status = "local"; });
+      if(!("qrisImage" in state.settings)) state.settings.qrisImage = null;
+      state.transactions.forEach(t=>{ if(!t.origin) t.origin = "local"; if(!t.status) t.status = "local"; if(!t.metode) t.metode = "tunai"; });
       saveState();
       if(typeof initSync === "function") initSync();
       if(typeof renderSyncUI === "function") renderSyncUI();
@@ -1805,6 +2077,10 @@ function publishCatalogNow(){
   const payload = JSON.stringify({
     cafeName: state.settings.cafeName || DEFAULT_CAFE_NAME,
     products: state.menu,
+    // Amplop meta (v2.7): data tampilan toko yang bukan katalog — gambar
+    // QRIS pemilik. Ikut katalog agar pola presence/republish yang sama
+    // mengantarnya ke kasir (termasuk penghapusan: null ikut terkirim).
+    meta: { qrisImage: state.settings.qrisImage || null },
     ts: Date.now()
   });
   try{ mqttClient.publish(syncPrefix + "/catalog", payload, { qos:1, retain:true }); }catch(e){}
@@ -1820,7 +2096,8 @@ function publishSale(tx){
   if(!mqttClient || !syncPrefix) return;
   const payload = JSON.stringify({
     id: tx.id, ts: tx.ts, meja: tx.meja || "",
-    items: tx.items, total: tx.total, bayar: tx.bayar
+    items: tx.items, total: tx.total, bayar: tx.bayar,
+    metode: tx.metode === "qris" ? "qris" : "tunai"
   });
   try{ mqttClient.publish(syncPrefix + "/sales/" + tx.id, payload, { qos:1, retain:true }); }catch(e){}
 }
@@ -1869,10 +2146,14 @@ function handleSyncMessage(topic, text){
     if(!cat || !Array.isArray(cat.products)) return;
     state.menu = cat.products;
     if(cat.cafeName) state.settings.cafeName = cat.cafeName;
+    // Meta pemilik: gambar QRIS untuk DITAMPILKAN di overlay kasir ini.
+    // Hanya tampilan — peran/kode toko/PIN perangkat ini tidak disentuh.
+    if(cat.meta) state.settings.qrisImage = cat.meta.qrisImage || null;
     syncGotCatalog = true;
     saveState();
     renderSyncUI();
     renderHeader(); renderKasir(); renderRiwayat();
+    if(typeof renderSettings === "function") renderSettings();
     toast("Katalog diperbarui dari pemilik 🔄");
     return;
   }
@@ -1889,6 +2170,7 @@ function handleSyncMessage(topic, text){
       id: sale.id, ts: sale.ts || Date.now(), meja: sale.meja || "",
       items: sale.items, total: sale.total || 0,
       bayar: (sale.bayar == null ? (sale.total || 0) : sale.bayar),
+      metode: sale.metode === "qris" ? "qris" : "tunai",
       origin: "kasir", status: "terkirim"
     };
     state.transactions.push(tx);
