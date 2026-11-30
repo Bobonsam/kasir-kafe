@@ -480,19 +480,20 @@
     padding:10px 12px; font-size:13px; font-weight:600; margin-bottom:12px; text-align:left;
   }
 
-  /* ---------- v2.9: kunci sesi (keluar/masuk) + putuskan perangkat ----------
-     Tombol gembok ringkas di header untuk mengunci sekali ketuk di akhir
-     shift; tombol teks redup "Putuskan perangkat ini" di layar kunci mode
-     Masuk Kembali. Keduanya gaya kafe (karamel di atas espresso/krem). */
-  .lockbtn{
-    margin-left:auto; width:48px; height:48px; flex:0 0 auto; border-radius:14px;
+  /* ---------- v2.9 → v3.7: kunci sesi (keluar/masuk) + putuskan perangkat ----------
+     Tombol teks "Keluar" di header untuk mengunci sekali ketuk di akhir
+     shift (perintah bobon 30 Nov 2026: tulisan, bukan ikon gembok);
+     tombol teks redup "Putuskan perangkat ini" di layar masuk. Keduanya
+     gaya kafe (karamel di atas espresso/krem), target sentuh ≥48px. */
+  .keluarbtn{
+    margin-left:auto; min-height:48px; padding:0 18px; flex:0 0 auto; border-radius:14px;
     border:1px solid rgba(232,176,110,.55); background:rgba(255,247,234,.12);
-    color:var(--cream); font-size:20px; line-height:1; cursor:pointer;
-    display:flex; align-items:center; justify-content:center;
+    color:var(--cream); font-family:inherit; font-size:15px; font-weight:800; letter-spacing:.02em;
+    cursor:pointer; display:flex; align-items:center; justify-content:center;
     transition:transform .15s ease, background .15s ease;
   }
-  .lockbtn:hover{background:rgba(255,247,234,.22);}
-  .lockbtn:active{transform:scale(.94);}
+  .keluarbtn:hover{background:rgba(255,247,234,.22);}
+  .keluarbtn:active{transform:scale(.96);}
   .locktextbtn{
     display:block; width:100%; margin-top:16px; padding:14px 8px; min-height:48px;
     background:none; border:none; cursor:pointer; font-family:inherit;
@@ -541,6 +542,15 @@
     font-weight:700; font-family:inherit;
   }
   .lockbox input.pininput:focus{outline:none; border-color:var(--caramel); box-shadow:0 0 0 3px rgba(201,123,45,.18);}
+  /* v3.7: kolom teks biasa di layar masuk (username & kata sandi) */
+  .lockbox input.textinput{
+    width:100%; padding:14px; font-size:17px; text-align:left;
+    border:2px solid #e3d0ab; border-radius:12px; background:#fff; color:var(--ink);
+    font-weight:600; font-family:inherit;
+  }
+  .lockbox input.textinput:focus{outline:none; border-color:var(--caramel); box-shadow:0 0 0 3px rgba(201,123,45,.18);}
+  .lockbox .field{margin:0 0 10px; text-align:left;}
+  .lockbox .field label{display:block; font-size:13px; font-weight:700; color:var(--muted); margin-bottom:5px;}
   /* lencana peran di header, di samping nama kafe */
   .rolebadge{
     display:inline-block; margin-left:9px; padding:3px 10px; border-radius:999px;
@@ -555,7 +565,6 @@
   .syncmeta .roleimg{width:15px; height:15px; vertical-align:-3px; margin-right:4px;}
   nav.tabbar button .ic .roleimg{width:24px; height:24px; display:block;}
   .btn .roleimg{width:22px; height:22px; vertical-align:-6px; margin-right:8px;}
-  #lockCredTitle .roleimg{width:27px; height:27px; vertical-align:-7px; margin-right:8px;}
   .setrolebadge{width:26px; height:26px; vertical-align:-8px; margin-left:8px;}
   .successbox{
     background:#eafaf0; border:2px solid var(--green); border-radius:var(--radius); padding:14px; margin-top:14px; display:none;
@@ -885,7 +894,7 @@
     <span class="syncbadge solo" id="syncBadge">Satu Perangkat</span>
     <span class="testpill" id="testModePill" style="display:none;">🧪 MODE TES</span>
     <span class="syncmeta" id="syncMeta"></span>
-    <button class="lockbtn" id="btnLockHeader" type="button" title="Kunci aplikasi (keluar)" aria-label="Kunci aplikasi (keluar)">🔒</button>
+    <button class="keluarbtn" id="btnLockHeader" type="button" title="Kunci aplikasi (keluar)" aria-label="Keluar — kunci aplikasi">Keluar</button>
   </div>
   <div class="omzet-bar">
     <div class="omzet-box"><div class="lbl">Omzet Hari Ini</div><div class="val" id="hdrOmzet">Rp0</div></div>
@@ -1040,7 +1049,7 @@
 
     <div class="setbox">
       <h3>🔒 Kunci Aplikasi</h3>
-      <p class="desc">Kode toko adalah <b>kunci aplikasi ini</b>. Tekan <b>Kunci Aplikasi (Keluar)</b> untuk mengunci perangkat ini kapan saja — misalnya saat pergantian shift atau selesai berjualan. Layar masuk tampil, katalog dan data <b>tidak dimuat sama sekali</b>, dan sinkron berhenti sampai Anda masuk lagi dengan memilih peran di layar masuk (Pemilik memakai PIN bila terpasang; Kasir langsung masuk). Mengunci <b>tidak pernah menghapus data</b>. Tombol gembok 🔒 di bagian atas aplikasi melakukan hal yang sama dengan sekali ketuk.</p>
+      <p class="desc">Tekan <b>Kunci Aplikasi (Keluar)</b> untuk mengunci perangkat ini kapan saja — misalnya saat pergantian shift atau selesai berjualan. Layar masuk tampil, katalog dan data <b>tidak dimuat sama sekali</b>, dan sinkron berhenti sampai Anda masuk lagi memakai <b>username &amp; kata sandi</b> akun Pemilik atau Kasir. Mengunci <b>tidak pernah menghapus data</b>. Tombol <b>Keluar</b> di bagian atas aplikasi melakukan hal yang sama dengan sekali ketuk.</p>
       <button class="btn btn-brown" id="btnLockApp">🔒 Kunci Aplikasi (Keluar)</button>
       <p class="desc" style="margin-top:14px;"><b>Putuskan Perangkat</b> melepaskan perangkat ini dari toko: peran &amp; kode toko dihapus dari perangkat ini, lalu perangkat berperilaku seperti baru (hanya layar kunci). Data lokal — menu dan riwayat transaksi — <b>tetap tersimpan</b> di perangkat ini dan utuh bila perangkat dipasangkan lagi dengan kode yang sama.</p>
       <button class="btn btn-ghost" id="btnDisconnect">Putuskan Perangkat</button>
@@ -1070,13 +1079,48 @@
       <button class="btn btn-ghost" id="btnQrisRemove" style="display:none;">🗑️ Hapus Kode QRIS</button>
     </div>
 
-    <div class="setbox">
-      <h3>🔑 Kode Pemilik</h3>
-      <p class="desc">Kode Pemilik (4–8 angka) membuka aplikasi sebagai <b>Pemilik</b> di perangkat mana pun di toko ini — Kode 1 untuk pemilik kafe, Kode 2 misalnya untuk HP kedua yang ikut memantau. Yang tersimpan &amp; tersinkron hanya sidik amannya (hash), tidak bisa dibaca kembali. Mengubah kode butuh Kode Pemilik yang berlaku saat ini atau PIN perangkat. PIN perangkat (kotak di bawah) tetap dipakai untuk tab Menu &amp; Pengaturan.</p>
-      <p class="desc" id="ocStatus1">Kode Pemilik 1: …</p>
-      <button class="btn btn-brown" id="btnOc1">Atur Kode Pemilik 1</button>
-      <p class="desc" id="ocStatus2" style="margin-top:12px;">Kode Pemilik 2: …</p>
-      <button class="btn btn-brown" id="btnOc2">Atur Kode Pemilik 2</button>
+    <div class="setbox" id="akunBox">
+      <h3>🔑 Akun Masuk</h3>
+      <p class="desc">Masuk ke aplikasi memakai <b>username &amp; kata sandi</b>. Peran ditentukan oleh akun yang masuk: akun <b>Pemilik</b> mengelola toko, akun <b>Kasir</b> untuk berjualan. Username &amp; kata sandi bisa diganti di sini oleh perangkat yang masuk sebagai Pemilik; yang tersimpan &amp; tersinkron ke perangkat lain hanya username dan sidik aman kata sandi (hash) — kata sandi asli tidak pernah disimpan atau dikirim. Perangkat yang belum menerima perubahan tetap memakai kredensial sebelumnya sampai tersinkron. PIN perangkat (kotak di bawah) tetap dipakai untuk tab Menu &amp; Pengaturan.</p>
+      <p class="desc" id="akunLockedNote" style="display:none;">Perangkat ini masuk sebagai <b>Kasir</b> — pengelolaan akun hanya tersedia bila masuk sebagai <b>Pemilik</b>.</p>
+      <div id="akunForms">
+        <p class="desc" id="akunStatusP" style="margin-top:10px;">Akun Pemilik — username saat ini: …</p>
+        <div class="field">
+          <label for="akunUserP">Username Pemilik Baru</label>
+          <input id="akunUserP" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="username pemilik">
+        </div>
+        <div class="field">
+          <label for="akunPassP">Kata Sandi Pemilik Baru (kosongkan bila tidak diubah)</label>
+          <input id="akunPassP" type="password" autocomplete="new-password" placeholder="kata sandi baru">
+        </div>
+        <div class="field">
+          <label for="akunPassP2">Ulangi Kata Sandi Pemilik Baru</label>
+          <input id="akunPassP2" type="password" autocomplete="new-password" placeholder="ulangi kata sandi baru">
+        </div>
+        <div class="field">
+          <label for="akunAuthP">Otorisasi: Kata Sandi Pemilik Saat Ini / PIN Perangkat</label>
+          <input id="akunAuthP" type="password" autocomplete="off" placeholder="otorisasi perubahan">
+        </div>
+        <button class="btn btn-brown" id="btnAkunP">Simpan Akun Pemilik</button>
+        <p class="desc" id="akunStatusK" style="margin-top:16px;">Akun Kasir — username saat ini: …</p>
+        <div class="field">
+          <label for="akunUserK">Username Kasir Baru</label>
+          <input id="akunUserK" type="text" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="username kasir">
+        </div>
+        <div class="field">
+          <label for="akunPassK">Kata Sandi Kasir Baru (kosongkan bila tidak diubah)</label>
+          <input id="akunPassK" type="password" autocomplete="new-password" placeholder="kata sandi baru">
+        </div>
+        <div class="field">
+          <label for="akunPassK2">Ulangi Kata Sandi Kasir Baru</label>
+          <input id="akunPassK2" type="password" autocomplete="new-password" placeholder="ulangi kata sandi baru">
+        </div>
+        <div class="field">
+          <label for="akunAuthK">Otorisasi: Kata Sandi Pemilik Saat Ini / PIN Perangkat</label>
+          <input id="akunAuthK" type="password" autocomplete="off" placeholder="otorisasi perubahan">
+        </div>
+        <button class="btn btn-brown" id="btnAkunK">Simpan Akun Kasir</button>
+      </div>
     </div>
 
     <div class="setbox">
@@ -1119,7 +1163,7 @@
 
     <div class="setbox danger">
       <h3>Zona Berbahaya</h3>
-      <p class="desc"><b>Mulai bersih</b> (mis. sesudah masa coba, sebelum pemakaian sungguhan): hapus <b>semua transaksi bertanda TES di perangkat ini saja</b> — termasuk penjualan masuk dari kasir yang bertanda TES. Penjualan <b>asli</b> (bukan tes) <b>tidak ikut terhapus</b>. Menu &amp; stok, nama kafe, PIN, Kode Pemilik, kode QRIS, peran perangkat &amp; kode toko juga <b>tidak ikut terhapus</b>. Sesudah dihapus, aplikasi langsung bisa dipakai jualan lagi.</p>
+      <p class="desc"><b>Mulai bersih</b> (mis. sesudah masa coba, sebelum pemakaian sungguhan): hapus <b>semua transaksi bertanda TES di perangkat ini saja</b> — termasuk penjualan masuk dari kasir yang bertanda TES. Penjualan <b>asli</b> (bukan tes) <b>tidak ikut terhapus</b>. Menu &amp; stok, nama kafe, PIN, akun masuk, kode QRIS, peran perangkat &amp; kode toko juga <b>tidak ikut terhapus</b>. Sesudah dihapus, aplikasi langsung bisa dipakai jualan lagi.</p>
       <button class="btn btn-danger" id="btnWipeTx">🧹 Hapus Semua Data Tes (Mulai Bersih)</button>
       <p class="desc" style="margin-top:16px;">Hapus SEMUA data dan kembalikan aplikasi seperti baru (menu contoh awal, nama kafe bawaan, PIN dihapus). Tindakan ini tidak bisa dibatalkan.</p>
       <button class="btn btn-danger" id="btnReset">🗑️ Reset Semua Data</button>
@@ -1155,9 +1199,10 @@
   </div>
 </div>
 
-<!-- Layar kunci / masuk aplikasi (v2.4 + v2.9 → v3.3 LOGIN PERAN) — tampil
-     bila perangkat belum punya kode toko atau dikunci sesi; langkah 1 pilih
-     peran (kartu Pemilik/Kasir), langkah 2 kredensial peran itu -->
+<!-- Layar kunci / masuk aplikasi (v2.4 + v2.9 → v3.7 LOGIN AKUN) — tampil
+     bila perangkat belum terpasang atau dikunci sesi; perangkat baru
+     memasangkan kode toko satu kali, lalu masuk memakai SATU formulir
+     username & kata sandi (peran mengikuti akun yang masuk) -->
 <div class="overlay" id="lockOverlay">
   <div class="lockbox">
     <div class="lockbrand">
@@ -1169,46 +1214,37 @@
     </div>
     <div class="signrule light" aria-hidden="true"><span class="sr-line"></span><span class="sr-bean"></span><span class="sr-line"></span></div>
 
-    <!-- v3.3 LANGKAH 1: pilih peran dulu lewat dua kartu besar -->
-    <div id="lockStepPick">
+    <!-- v3.7 LANGKAH PASANG: perangkat yang belum terpasang ke toko
+         memasukkan kode toko SATU KALI (pemasangan perangkat, bukan login
+         harian); "Buat Toko Baru" hanya untuk pemilik pertama kali. -->
+    <div id="lockStepPair" style="display:none;">
       <h3>🔒 Masuk ke Aplikasi Kasir</h3>
-      <p>Aplikasi ini pribadi milik toko. Pilih peran Anda di perangkat ini untuk masuk — tanpa masuk, katalog dan data toko tidak dimuat sama sekali.</p>
-      <div class="rolecards">
-        <button class="rolecard" id="lockCardOwner" type="button">
-          <span class="rc-ico rc-img" aria-hidden="true"><img src="data:image/webp;base64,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" alt=""></span>
-          <span class="rc-main"><span class="rc-name">Pemilik</span><span class="rc-desc">Kelola menu, harga, laporan &amp; pengaturan</span></span>
-          <span class="rc-check" aria-hidden="true">✓</span>
-        </button>
-        <button class="rolecard" id="lockCardCashier" type="button">
-          <span class="rc-ico rc-img" aria-hidden="true"><img src="data:image/webp;base64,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" alt=""></span>
-          <span class="rc-main"><span class="rc-name">Kasir</span><span class="rc-desc">Jualan dan terima pembayaran</span></span>
-          <span class="rc-check" aria-hidden="true">✓</span>
-        </button>
-      </div>
-      <button class="locktextbtn" id="lockDisconnectBtn" type="button" style="display:none;">Putuskan perangkat ini dari toko</button>
+      <p>Aplikasi ini pribadi milik toko. Perangkat ini belum terhubung ke toko — masukkan <b>kode toko</b> satu kali untuk memasangkannya. Sesudah terpasang, masuk sehari-hari cukup memakai <b>username &amp; kata sandi</b>.</p>
+      <input id="lockPairCode" class="codeinput" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="KODE TOKO">
+      <div class="pinerr" id="lockPairErr"></div>
+      <button class="btn btn-primary" id="lockPairBtn">Pasangkan Perangkat</button>
+      <div class="lockdivider">Pemilik baru?</div>
+      <button class="btn btn-ghost" id="lockPairNewBtn">Buat Toko Baru</button>
+      <p style="margin-top:10px; font-size:12px;">Buat toko baru hanya bila Anda pemilik dan ini pertama kali mengatur aplikasi. Kasir: minta kode toko ke pemilik.</p>
     </div>
 
-    <!-- v3.3 LANGKAH 2: kredensial sesuai peran & keadaan perangkat —
-         kolom kode hanya untuk perangkat baru / ganti peran; kolom PIN
-         hanya untuk Pemilik bila PIN terpasang; "Buat Toko Baru" hanya
-         di bawah kartu Pemilik pada perangkat tanpa kode. -->
-    <div id="lockStepCred" style="display:none;">
-      <h3 id="lockCredTitle">Masuk</h3>
-      <p id="lockCredDesc"></p>
-      <div id="lockCredCodeWrap">
-        <input id="lockCredCode" class="codeinput" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="KODE TOKO">
+    <!-- v3.7 LANGKAH MASUK: satu formulir username & kata sandi untuk
+         kedua peran; peran mengikuti akun yang masuk. -->
+    <div id="lockStepLogin" style="display:none;">
+      <h3>🔒 Masuk ke Aplikasi Kasir</h3>
+      <p>Masukkan <b>username &amp; kata sandi</b> akun Anda — peran <b>Pemilik</b> atau <b>Kasir</b> mengikuti akun yang masuk. Tanpa masuk, katalog dan data toko tidak dimuat sama sekali.</p>
+      <div class="lockwarn" id="lockLoginNotice" style="display:none;">👋 <b>Masuk sekarang memakai username &amp; kata sandi.</b> Cara masuk lama sudah diganti — masuklah dengan akun Pemilik atau Kasir toko ini. Menu, riwayat, dan pengaturan Anda tetap utuh.</div>
+      <div class="field">
+        <label for="lockUser">Username</label>
+        <input id="lockUser" class="textinput" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="username">
       </div>
-      <div id="lockCredPinWrap" style="display:none; margin-top:10px;">
-        <input id="lockCredPin" class="pininput" type="password" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="Kode Pemilik">
+      <div class="field">
+        <label for="lockPass">Kata Sandi</label>
+        <input id="lockPass" class="textinput" type="password" autocomplete="current-password" placeholder="kata sandi">
       </div>
-      <div class="pinerr" id="lockCredErr"></div>
-      <button class="btn btn-primary" id="lockCredBtn">Masuk</button>
-      <div id="lockCredNewWrap" style="display:none;">
-        <div class="lockdivider">Pemilik baru?</div>
-        <button class="btn btn-ghost" id="lockCredNewBtn">Buat Toko Baru</button>
-        <p style="margin-top:10px; font-size:12px;">Buat toko baru hanya bila Anda pemilik dan ini pertama kali mengatur aplikasi. Kasir: minta kode toko ke pemilik.</p>
-      </div>
-      <button class="btn btn-ghost" id="lockCredBack">Kembali</button>
+      <div class="pinerr" id="lockLoginErr"></div>
+      <button class="btn btn-primary" id="lockLoginBtn">Masuk</button>
+      <button class="locktextbtn" id="lockDisconnectBtn" type="button" style="display:none;">Putuskan perangkat ini dari toko</button>
     </div>
 
     <div id="lockStepNew" style="display:none;">
@@ -1248,26 +1284,6 @@
     <div class="pinerr" id="pinErr"></div>
     <button class="btn btn-brown" id="pinOk">Lanjut</button>
     <button class="btn btn-ghost" id="pinCancel">Batal</button>
-  </div>
-</div>
-
-<!-- Overlay Kode Pemilik (v3.3): mode "create" = tawaran sesudah masuk
-     pemilik baru; mode "set" = atur/ubah per slot dari Pengaturan -->
-<div class="overlay" id="ocOverlay">
-  <div class="pinbox">
-    <h3 id="ocTitle">Kode Pemilik</h3>
-    <p id="ocDesc"></p>
-    <div id="ocAuthWrap" style="display:none;">
-      <input id="ocAuth" type="password" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="Kode Pemilik saat ini / PIN perangkat">
-    </div>
-    <input id="ocNew1" type="password" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="Kode baru (4–8 angka)" style="margin-top:10px;">
-    <input id="ocNew2" type="password" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="Ulangi kode baru" style="margin-top:10px;">
-    <div id="ocOptWrap" style="display:none;">
-      <input id="ocOpt" type="password" inputmode="numeric" maxlength="8" autocomplete="off" placeholder="Kode Pemilik 2 (opsional)" style="margin-top:10px;">
-    </div>
-    <div class="pinerr" id="ocErr"></div>
-    <button class="btn btn-brown" id="ocSave">Simpan</button>
-    <button class="btn btn-ghost" id="ocCancel">Batal</button>
   </div>
 </div>
 
@@ -1331,9 +1347,11 @@ function uid(){
 
 function seedState(){
   return {
-    settings: { cafeName: DEFAULT_CAFE_NAME, pinHash: null, qrisImage: null, ownerCodes: [], testMode: true },
+    settings: { cafeName: DEFAULT_CAFE_NAME, pinHash: null, qrisImage: null, accounts: null, loginV37: true, testMode: true },
     sync: { role: null, storeCode: null },
     sessionLocked: false,
+    loginNotice: false,
+    needsCatalog: false,
     menu: SEED_MENU.map(m => ({ id: uid(), ...m })),
     transactions: []
   };
@@ -1360,8 +1378,25 @@ function loadState(){
     // Migrasi v2.7: gambar QRIS (cadangan lama belum punya → null) + metode
     // pembayaran transaksi (transaksi lama tanpa metode = tunai).
     if(!("qrisImage" in s.settings)) s.settings.qrisImage = null;
-    // Migrasi v3.3: Kode Pemilik (maks 2 hash; cadangan lama belum punya → kosong).
-    if(!Array.isArray(s.settings.ownerCodes)) s.settings.ownerCodes = [];
+    // Migrasi v3.7: skema kode angka lama DIHAPUS TOTAL (perintah bobon
+    // 30 Nov 2026 — "terlalu ribet"), digantikan login username + kata sandi.
+    // Hash kode lama yang tersimpan dibuang (menjadi inert), akun masuk
+    // dinormalisasi (null = kredensial bawaan berlaku), dan perangkat
+    // yang sudah terpasang DIPAKSA satu kali masuk ulang dengan skema
+    // baru (sessionLocked + pemberitahuan ramah di layar masuk) —
+    // pemasangan, menu, transaksi, PIN, QRIS & Mode Tes TIDAK disentuh.
+    delete s.settings.ownerCodes;
+    if(!validAccountsShape(s.settings.accounts)) s.settings.accounts = null;
+    if(!("loginNotice" in s)) s.loginNotice = false;
+    // Perangkat lama dianggap SUDAH memegang katalognya (bukan perangkat
+    // baru yang menunggu katalog pemilik) — lihat needsCatalog di modul
+    // sinkron.
+    if(typeof s.needsCatalog !== "boolean") s.needsCatalog = false;
+    if(!s.settings.loginV37){
+      s.settings.loginV37 = true;
+      if(s.sync && s.sync.storeCode){ s.sessionLocked = true; s.loginNotice = true; }
+      try{ localStorage.setItem(LS_KEY, JSON.stringify(s)); }catch(e){}
+    }
     // Migrasi v2.9: kunci sesi (perangkat lama belum punya → tidak terkunci).
     if(!("sessionLocked" in s)) s.sessionLocked = false;
     s.transactions.forEach(t=>{ if(!t.origin) t.origin = "local"; if(!t.status) t.status = "local"; if(!t.metode) t.metode = "tunai"; });
@@ -1423,21 +1458,56 @@ async function hashPin(pin){
 }
 function validPinFormat(pin){ return /^[0-9]{4,6}$/.test(pin); }
 
-/* ---------- Kode Pemilik (v3.3) ----------
-   Maksimal DUA kode angka (4–8 digit) yang membuka aplikasi sebagai
-   Pemilik di perangkat mana pun di toko ini — Kode 1 untuk pemilik kafe,
-   Kode 2 untuk pemantau kedua (mis. HP bobon). Yang tersimpan HANYA hash
-   SHA-256 bergaram yang sama dengan skema PIN (hashPin/PIN_SALT); kode
-   aslinya tidak pernah disimpan, ditampilkan, atau dikirim. Hash ikut
-   tersinkron antarperangkat lewat amplop meta katalog (lihat modul
-   sinkron). PIN perangkat (settings.pinHash) tetap bertugas sendiri:
-   menggerbang tab Menu & Pengaturan di perangkat ini. */
-function ownerCodes(){ return (state.settings && Array.isArray(state.settings.ownerCodes)) ? state.settings.ownerCodes : []; }
-function validOwnerCodeFormat(v){ return /^[0-9]{4,8}$/.test(v || ""); }
-async function isOwnerCode(v){
-  if(!v) return false;
-  const h = await hashPin(v);
-  return ownerCodes().indexOf(h) >= 0;
+/* ---------- Akun Masuk (v3.7) ----------
+   Login username + kata sandi menggantikan kode angka lama SEPENUHNYA
+   (keputusan bobon 30 Nov 2026). Dua akun bawaan toko: Pemilik & Kasir;
+   PERAN ditentukan oleh akun yang masuk. Yang tersimpan HANYA username
+   (label teks biasa) + hash kata sandi SHA-256 bergaram yang sama dengan
+   skema PIN (hashPin/PIN_SALT); kata sandi asli tidak pernah disimpan,
+   ditampilkan, atau dikirim. settings.accounts = null berarti kredensial
+   BAWAAN yang berlaku (konstanta hash di bawah); pemilik dapat mengganti
+   username/kata sandi kedua akun dari Pengaturan — hasil ubahan disimpan
+   sebagai settings.accounts { pemilik:{user,hash}, kasir:{user,hash},
+   updatedAt } dan tersinkron lewat amplop meta katalog (lihat modul
+   sinkron; adopsi berversi updatedAt dan berlaku untuk KEDUA peran).
+   Perangkat yang belum menerima ubahan tetap memakai kredensial yang
+   terakhir dikenalnya — kredensial bawaan selalu menjadi cadangan di
+   perangkat yang belum pernah menerima ubahan apa pun. PIN perangkat
+   (settings.pinHash) tetap bertugas sendiri: menggerbang tab Menu &
+   Pengaturan di perangkat ini. */
+const ACCOUNT_DEFAULT_HASH = "44c821d686c90973bdec937fd0daf80cd73bae3f95d697a9e266c790304be9a2";
+const ACCOUNT_DEFAULTS = {
+  pemilik: { user: "admin123", hash: ACCOUNT_DEFAULT_HASH },
+  kasir:   { user: "kasir123", hash: ACCOUNT_DEFAULT_HASH }
+};
+function validAccountsShape(a){
+  return !!a && typeof a === "object"
+    && a.pemilik && typeof a.pemilik.user === "string" && a.pemilik.user && typeof a.pemilik.hash === "string" && a.pemilik.hash
+    && a.kasir && typeof a.kasir.user === "string" && a.kasir.user && typeof a.kasir.hash === "string" && a.kasir.hash;
+}
+function accounts(){
+  const a = state.settings && state.settings.accounts;
+  if(validAccountsShape(a)){
+    return { pemilik: { user: a.pemilik.user, hash: a.pemilik.hash },
+             kasir:   { user: a.kasir.user,   hash: a.kasir.hash },
+             updatedAt: a.updatedAt || 0 };
+  }
+  return { pemilik: { user: ACCOUNT_DEFAULTS.pemilik.user, hash: ACCOUNT_DEFAULTS.pemilik.hash },
+           kasir:   { user: ACCOUNT_DEFAULTS.kasir.user,   hash: ACCOUNT_DEFAULTS.kasir.hash },
+           updatedAt: 0 };
+}
+function accountsUpdatedAt(){ return accounts().updatedAt || 0; }
+/* Verifikasi masuk: kembalikan "pemilik" / "kasir" / null. Username
+   dibandingkan tanpa peka huruf besar/kecil (keyboard HP suka
+   mengkapitalisasi huruf pertama); kata sandi dibandingkan per hash. */
+async function tryLogin(user, pass){
+  const u = String(user == null ? "" : user).trim().toLowerCase();
+  if(!u || !pass) return null;
+  const h = await hashPin(String(pass));
+  const a = accounts();
+  if(u === a.pemilik.user.toLowerCase() && h === a.pemilik.hash) return "pemilik";
+  if(u === a.kasir.user.toLowerCase() && h === a.kasir.hash) return "kasir";
+  return null;
 }
 
 /* ---------- cart ---------- */
@@ -2239,7 +2309,7 @@ $("btnSaveMenu").addEventListener("click", ()=>{
 function renderSettings(){
   $("setCafeName").value = state.settings.cafeName || DEFAULT_CAFE_NAME;
   renderQrisSetting();
-  renderOwnerCodeSettings();
+  renderAccountsSettings();
   renderTestModeSetting();
   if($("setRole")){
     $("setRole").value = (state.sync && state.sync.role) || "";
@@ -2292,8 +2362,18 @@ $("btnImport").addEventListener("click", ()=>{
       if(!("role" in state.sync)) state.sync.role = null;
       if(!("storeCode" in state.sync)) state.sync.storeCode = null;
       if(!("qrisImage" in state.settings)) state.settings.qrisImage = null;
-      if(!Array.isArray(state.settings.ownerCodes)) state.settings.ownerCodes = [];
+      // v3.7: kode angka lama dibuang; akun masuk dinormalisasi. Cadangan
+      // pra-v3.7 (belum mengenal skema akun) memaksa satu kali masuk
+      // ulang dengan username + kata sandi, seperti migrasi loadState.
+      delete state.settings.ownerCodes;
+      if(!validAccountsShape(state.settings.accounts)) state.settings.accounts = null;
+      if(typeof state.needsCatalog !== "boolean") state.needsCatalog = false;
       if(!("sessionLocked" in state)) state.sessionLocked = false;
+      if(!("loginNotice" in state)) state.loginNotice = false;
+      if(!state.settings.loginV37){
+        state.settings.loginV37 = true;
+        if(state.sync && state.sync.storeCode){ state.sessionLocked = true; state.loginNotice = true; }
+      }
       state.transactions.forEach(t=>{ if(!t.origin) t.origin = "local"; if(!t.status) t.status = "local"; if(!t.metode) t.metode = "tunai"; });
       // Cadangan ≤v3.5 belum mengenal Mode Tes — aturan yang sama dengan
       // migrasi loadState v3.6: mode tes menyala, semua transaksi = tes.
@@ -2360,7 +2440,7 @@ $("btnWipeTx").addEventListener("click", ()=>{
   const testTx = state.transactions.filter(t=>t.tes === true);
   const n = testTx.length;
   if(!n){ toast("Tidak ada data tes di perangkat ini — tidak ada yang perlu dihapus."); return; }
-  if(!confirm("Hapus SEMUA data TES di perangkat ini (" + n + " transaksi bertanda TES)?\n\nYang DIHAPUS: hanya transaksi bertanda TES di perangkat ini, termasuk penjualan masuk dari kasir yang bertanda TES.\n\nYang TIDAK dihapus: penjualan ASLI (bukan tes) tetap utuh, begitu juga menu & stok, nama kafe, PIN, Kode Pemilik, kode QRIS, peran perangkat & kode toko.")) return;
+  if(!confirm("Hapus SEMUA data TES di perangkat ini (" + n + " transaksi bertanda TES)?\n\nYang DIHAPUS: hanya transaksi bertanda TES di perangkat ini, termasuk penjualan masuk dari kasir yang bertanda TES.\n\nYang TIDAK dihapus: penjualan ASLI (bukan tes) tetap utuh, begitu juga menu & stok, nama kafe, PIN, akun masuk, kode QRIS, peran perangkat & kode toko.")) return;
   if(!confirm("Sekali lagi: penghapusan data TES ini TIDAK bisa dibatalkan — data tes di perangkat ini hilang permanen. Lanjutkan?")) return;
   state.transactions = state.transactions.filter(t=>t.tes !== true);
   cart = {};
@@ -2394,7 +2474,7 @@ $("btnReset").addEventListener("click", ()=>{
    penjualan kasir yang belum ter-ACK tetap tersimpan & terkirim ulang
    lewat mekanisme presence sesudah masuk kembali. */
 function lockApp(){
-  if(!confirm("Kunci aplikasi sekarang? Layar masuk peran akan tampil — masuk lagi sebagai Pemilik (dengan PIN bila terpasang) atau Kasir. Data tidak dihapus.")) return;
+  if(!confirm("Kunci aplikasi sekarang? Layar masuk akan tampil — masuk lagi memakai username & kata sandi akun Pemilik atau Kasir. Data tidak dihapus.")) return;
   state.sessionLocked = true;
   saveState();
   location.reload();
@@ -2457,9 +2537,6 @@ $("pinOk").addEventListener("click", async ()=>{
     unlockedTabs.add(pinTargetTab);
     const t = pinTargetTab; closePin(); showTab(t);
     toast("PIN pemilik dibuat ✅");
-    // Pembuatan PIN dari alur masuk pemilik baru (finishUnlock memakai
-    // target "kasir") berlanjut ke tawaran membuat Kode Pemilik.
-    if(t === "kasir") maybePromptOwnerCodes();
   } else {
     if(await hashPin(v) === state.settings.pinHash){
       unlockedTabs.add(pinTargetTab);
@@ -2472,86 +2549,67 @@ $("pinOk").addEventListener("click", async ()=>{
 });
 $("pinInput").addEventListener("keydown", e=>{ if(e.key==="Enter") $("pinOk").click(); });
 
-/* ---------- overlay Kode Pemilik (v3.3) ---------- */
-let ocMode = null;   // "create" (sesudah masuk pemilik baru) | "set" (dari Pengaturan)
-let ocSlot = 0;
-function openOwnerCode(mode, slot){
-  ocMode = mode; ocSlot = slot || 0;
-  $("ocErr").textContent = "";
-  $("ocAuth").value = ""; $("ocNew1").value = ""; $("ocNew2").value = ""; $("ocOpt").value = "";
-  if(mode === "create"){
-    $("ocTitle").textContent = "Buat Kode Pemilik";
-    $("ocDesc").textContent = "Kode Pemilik membuka aplikasi sebagai Pemilik di perangkat mana pun di toko ini. Buat Kode Pemilik 1 sekarang (4–8 angka). Kode Pemilik 2 opsional — misalnya untuk HP kedua yang ikut memantau toko.";
-    $("ocAuthWrap").style.display = "none";
-    $("ocOptWrap").style.display = "block";
-    $("ocNew1").placeholder = "Kode Pemilik 1 (4–8 angka)";
-    $("ocNew2").placeholder = "Ulangi Kode Pemilik 1";
-    $("ocCancel").textContent = "Lewati Dulu";
-  } else {
-    $("ocTitle").textContent = (ownerCodes()[ocSlot] ? "Ubah" : "Atur") + " Kode Pemilik " + (ocSlot + 1);
-    $("ocDesc").textContent = "Masukkan Kode Pemilik yang berlaku saat ini (atau PIN perangkat) untuk mengizinkan perubahan, lalu kode baru dua kali.";
-    $("ocAuthWrap").style.display = (ownerCodes().length || state.settings.pinHash) ? "block" : "none";
-    $("ocOptWrap").style.display = "none";
-    $("ocNew1").placeholder = "Kode baru (4–8 angka)";
-    $("ocNew2").placeholder = "Ulangi kode baru";
-    $("ocCancel").textContent = "Batal";
-  }
-  $("ocOverlay").classList.add("show");
-  setTimeout(()=>$("ocNew1").focus(), 60);
+/* ---------- Akun Masuk: kelola username & kata sandi (v3.7) ----------
+   Hanya perangkat yang MASUK SEBAGAI PEMILIK (state.sync.role ===
+   "pemilik") yang melihat formulir ini; sesi Kasir hanya melihat catatan
+   terkunci — akun tidak bisa diubah dari sesi Kasir. Setiap perubahan
+   diotorisasi dengan kata sandi Pemilik yang berlaku saat ini ATAU PIN
+   perangkat. Hasil ubahan disimpan ter-hash di settings.accounts dengan
+   cap updatedAt baru; saveState() pada perangkat pemilik menerbitkannya
+   lewat amplop meta katalog, dan adopsi berversi updatedAt (modul
+   sinkron) membuatnya berlaku di perangkat lain — untuk kedua peran. */
+function renderAccountsSettings(){
+  const note = $("akunLockedNote"), forms = $("akunForms");
+  if(!note || !forms) return;
+  const isOwner = !!(state.sync && state.sync.role === "pemilik");
+  note.style.display = isOwner ? "none" : "block";
+  forms.style.display = isOwner ? "block" : "none";
+  if(!isOwner) return;
+  const a = accounts();
+  $("akunStatusP").innerHTML = "Akun <b>Pemilik</b> — username saat ini: <b>" + esc(a.pemilik.user) + "</b>";
+  $("akunStatusK").innerHTML = "Akun <b>Kasir</b> — username saat ini: <b>" + esc(a.kasir.user) + "</b>";
+  $("akunUserP").placeholder = a.pemilik.user;
+  $("akunUserK").placeholder = a.kasir.user;
 }
-function closeOwnerCode(){ $("ocOverlay").classList.remove("show"); ocMode = null; }
-$("ocCancel").addEventListener("click", closeOwnerCode);
-$("ocSave").addEventListener("click", async ()=>{
-  const err = $("ocErr");
-  const v1 = $("ocNew1").value.trim(), v2 = $("ocNew2").value.trim();
-  if(ocMode === "set" && $("ocAuthWrap").style.display !== "none"){
-    const auth = $("ocAuth").value.trim();
-    const okAuth = (await isOwnerCode(auth)) || (state.settings.pinHash && await hashPin(auth) === state.settings.pinHash);
-    if(!okAuth){ err.textContent = "Kode Pemilik / PIN otorisasi salah — perubahan ditolak."; return; }
+async function saveAccount(roleKey){
+  if(!state.sync || state.sync.role !== "pemilik"){ toast("Pengelolaan akun hanya untuk yang masuk sebagai Pemilik"); return; }
+  const suf = roleKey === "pemilik" ? "P" : "K";
+  const otherKey = roleKey === "pemilik" ? "kasir" : "pemilik";
+  const auth = $("akunAuth" + suf).value;
+  const cur = accounts();
+  const okAuth = (!!auth && await hashPin(auth) === cur.pemilik.hash)
+    || (state.settings.pinHash && !!auth && await hashPin(auth) === state.settings.pinHash);
+  if(!okAuth){ toast("Otorisasi salah — masukkan kata sandi Pemilik saat ini atau PIN perangkat"); return; }
+  const newUserRaw = $("akunUser" + suf).value.trim();
+  const newPass = $("akunPass" + suf).value;
+  const newPass2 = $("akunPass" + suf + "2").value;
+  let user = cur[roleKey].user, hash = cur[roleKey].hash, changed = false;
+  if(newUserRaw && newUserRaw !== cur[roleKey].user){
+    if(!/^[A-Za-z0-9_.-]{3,24}$/.test(newUserRaw)){ toast("Username harus 3–24 karakter (huruf, angka, titik, strip, garis bawah) tanpa spasi"); return; }
+    if(newUserRaw.toLowerCase() === cur[otherKey].user.toLowerCase()){ toast("Username itu sudah dipakai akun " + (otherKey === "pemilik" ? "Pemilik" : "Kasir") + " — pilih yang lain"); return; }
+    user = newUserRaw; changed = true;
   }
-  if(!validOwnerCodeFormat(v1)){ err.textContent = "Kode harus 4–8 angka."; return; }
-  if(v1 !== v2){ err.textContent = "Pengulangan kode tidak sama."; return; }
-  const h1 = await hashPin(v1);
-  if(ocMode === "create"){
-    const codes = [h1];
-    const opt = $("ocOpt").value.trim();
-    if(opt){
-      if(!validOwnerCodeFormat(opt)){ err.textContent = "Kode Pemilik 2 harus 4–8 angka (atau kosongkan)."; return; }
-      const h2 = await hashPin(opt);
-      if(h2 !== h1) codes.push(h2);
-    }
-    state.settings.ownerCodes = codes;
-  } else {
-    const arr = [ownerCodes()[0] || null, ownerCodes()[1] || null];
-    arr[ocSlot] = h1;
-    state.settings.ownerCodes = arr.filter(x=>!!x);
+  if(newPass){
+    if(newPass.length < 4){ toast("Kata sandi baru minimal 4 karakter"); return; }
+    if(newPass !== newPass2){ toast("Pengulangan kata sandi baru tidak sama"); return; }
+    hash = await hashPin(newPass); changed = true;
+  } else if(newPass2){
+    toast("Isi juga kata sandi barunya, atau kosongkan dua-duanya"); return;
   }
-  // saveState pada perangkat pemilik otomatis menerbitkan meta katalog baru
-  // (hash kode ikut ke perangkat lain); di perangkat kasir kode tersimpan
-  // lokal dan ikut diterbitkan kelak bila perangkat ini jadi pemilik.
-  saveState();
-  closeOwnerCode();
-  if(typeof renderOwnerCodeSettings === "function") renderOwnerCodeSettings();
-  toast("Kode Pemilik tersimpan 🔑");
-});
-/* Tawaran membuat Kode Pemilik sesudah masuk sebagai pemilik pada
-   perangkat yang belum mengenal kode apa pun (penyiapan pemilik baru). */
-function maybePromptOwnerCodes(){
-  if(!state.sync || state.sync.role !== "pemilik") return;
-  if(ownerCodes().length) return;
-  openOwnerCode("create", 0);
+  if(!changed){ toast("Tidak ada perubahan — username & kata sandi tetap"); return; }
+  const next = { pemilik: { user: cur.pemilik.user, hash: cur.pemilik.hash },
+                 kasir:   { user: cur.kasir.user,   hash: cur.kasir.hash },
+                 updatedAt: Date.now() };
+  next[roleKey] = { user: user, hash: hash };
+  state.settings.accounts = next;
+  saveState(); // pemilik: meta katalog baru (akun ter-hash) diterbitkan ke perangkat lain
+  $("akunUser" + suf).value = ""; $("akunPass" + suf).value = ""; $("akunPass" + suf + "2").value = ""; $("akunAuth" + suf).value = "";
+  renderAccountsSettings();
+  toast("Akun " + (roleKey === "pemilik" ? "Pemilik" : "Kasir") + " diperbarui 🔑 — tersinkron ke perangkat lain");
 }
-function renderOwnerCodeSettings(){
-  const s1 = $("ocStatus1"), s2 = $("ocStatus2");
-  if(!s1 || !s2) return;
-  const codes = ownerCodes();
-  s1.innerHTML = "Kode Pemilik 1: <b>" + (codes[0] ? "Sudah diatur ✓" : "Belum diatur") + "</b>";
-  s2.innerHTML = "Kode Pemilik 2: <b>" + (codes[1] ? "Sudah diatur ✓" : "Belum diatur") + "</b>";
-  $("btnOc1").textContent = codes[0] ? "Ubah Kode Pemilik 1" : "Atur Kode Pemilik 1";
-  $("btnOc2").textContent = codes[1] ? "Ubah Kode Pemilik 2" : "Atur Kode Pemilik 2";
-}
-$("btnOc1").addEventListener("click", ()=>openOwnerCode("set", 0));
-$("btnOc2").addEventListener("click", ()=>openOwnerCode("set", 1));
+$("btnAkunP").addEventListener("click", ()=>saveAccount("pemilik"));
+$("btnAkunK").addEventListener("click", ()=>saveAccount("kasir"));
+
 
 document.querySelectorAll("nav.tabbar button").forEach(b=>{
   b.addEventListener("click", ()=>{
@@ -2716,11 +2774,12 @@ function publishCatalogNow(){
     // Amplop meta (v2.7): data tampilan toko yang bukan katalog — gambar
     // QRIS pemilik. Ikut katalog agar pola presence/republish yang sama
     // mengantarnya ke kasir (termasuk penghapusan: null ikut terkirim).
-    // v3.3: hash Kode Pemilik ikut di meta yang sama agar semua perangkat
-    // mengenal kode yang berlaku (yang dikirim hash saja, bukan kode asli).
+    // v3.7: kredensial akun masuk (username + HASH kata sandi saja,
+    // berversi updatedAt) ikut di meta yang sama — menggantikan kode
+    // angka lama. Kata sandi asli tidak pernah dikirim.
     meta: {
       qrisImage: state.settings.qrisImage || null,
-      ownerCodes: ownerCodes().slice(0, 2)
+      accounts: accounts()
     },
     ts: Date.now()
   });
@@ -2767,6 +2826,28 @@ function republishPendingSales(){
     .forEach(t=>publishSale(t));
 }
 
+/* ---------- adopsi kredensial akun dari meta (v3.7) ----------
+   Berversi updatedAt: hanya amplop yang LEBIH BARU dari yang dikenal
+   perangkat ini yang diadopsi — amplop lama (termasuk kredensial bawaan
+   berversi 0 dari perangkat yang belum pernah menerima ubahan) TIDAK
+   PERNAH menimpa ubahan yang lebih baru, dan tidak ada penghapusan
+   kredensial lewat jaringan. Dipakai oleh KEDUA peran: kasir lewat
+   cabang katalog di bawah, pemilik lewat cabang meta-khususnya —
+   menutup lubang v3.3/v3.4 yang membuat perangkat pemilik kedua tidak
+   pernah menerima kredensial toko. */
+function adoptAccounts(meta){
+  if(!meta || !validAccountsShape(meta.accounts)) return false;
+  const inc = meta.accounts;
+  const incTs = inc.updatedAt || 0;
+  if(incTs <= accountsUpdatedAt()) return false;
+  state.settings.accounts = {
+    pemilik: { user: inc.pemilik.user, hash: inc.pemilik.hash },
+    kasir:   { user: inc.kasir.user,   hash: inc.kasir.hash },
+    updatedAt: incTs
+  };
+  return true;
+}
+
 function handleSyncMessage(topic, text){
   if(!syncPrefix) return;
   const rest = topic.slice(syncPrefix.length + 1);
@@ -2782,6 +2863,47 @@ function handleSyncMessage(topic, text){
     republishPendingSales();
     return;
   }
+  if(rest === "owner-online" && role === "pemilik"){
+    // Pemilik LAIN baru tersambung — terbitkan ulang katalog + meta agar
+    // ia menerima kredensial akun terbaru (presence simetris v3.7;
+    // di v3.3 tidak ada yang menanggapi pemilik yang baru datang).
+    publishCatalogNow();
+    return;
+  }
+
+  if(rest === "catalog" && role === "pemilik"){
+    // Perangkat pemilik yang SUDAH berjalan TIDAK mengadopsi item katalog
+    // dari perangkat lain (pemilik adalah sumber katalog), tetapi WAJIB
+    // memproses amplop meta-nya untuk kredensial akun — inilah saluran
+    // adopsi akun bagi perangkat pemilik kedua dst.
+    // Pengecualian satu kali: perangkat yang BARU terpasang (needsCatalog)
+    // belum memegang katalog toko sama sekali, jadi katalog pertama yang
+    // tiba diadopsi UTUH (item, nama kafe, QRIS) — persis kebutuhan HP
+    // pemilik kedua. Bendera lalu gugur; sesudah itu perangkat ini tidak
+    // pernah menimpa katalognya dari jaringan lagi.
+    let cat; try{ cat = JSON.parse(text); }catch(e){ return; }
+    if(!cat) return;
+    let changed = false;
+    if(adoptAccounts(cat.meta)) changed = true;
+    if(state.needsCatalog && Array.isArray(cat.products)){
+      state.menu = cat.products;
+      if(cat.cafeName) state.settings.cafeName = cat.cafeName;
+      if(cat.meta) state.settings.qrisImage = cat.meta.qrisImage || null;
+      state.needsCatalog = false;
+      syncGotCatalog = true;
+      changed = true;
+      toast("Katalog toko diterima dari pemilik 🔄");
+    } else if(changed){
+      toast("Akun masuk diperbarui dari perangkat pemilik lain 🔑");
+    }
+    if(changed){
+      saveState();
+      renderSyncUI();
+      renderHeader(); renderKasir(); renderRiwayat();
+      if(typeof renderSettings === "function") renderSettings();
+    }
+    return;
+  }
 
   if(rest === "catalog" && role === "kasir"){
     let cat; try{ cat = JSON.parse(text); }catch(e){ return; }
@@ -2791,15 +2913,9 @@ function handleSyncMessage(topic, text){
     // Meta pemilik: gambar QRIS untuk DITAMPILKAN di overlay kasir ini.
     // Hanya tampilan — peran/kode toko/PIN perangkat ini tidak disentuh.
     if(cat.meta) state.settings.qrisImage = cat.meta.qrisImage || null;
-    // v3.3: adopsi hash Kode Pemilik dari meta — HANYA daftar tak-kosong
-    // yang berbeda. Meta tanpa kolom ini / berkode kosong TIDAK PERNAH
-    // menghapus kode yang sudah dikenal perangkat ini.
-    if(cat.meta && Array.isArray(cat.meta.ownerCodes) && cat.meta.ownerCodes.length){
-      const inc = cat.meta.ownerCodes.filter(x=>typeof x === "string" && x).slice(0, 2);
-      if(inc.length && JSON.stringify(inc) !== JSON.stringify(ownerCodes())){
-        state.settings.ownerCodes = inc;
-      }
-    }
+    // v3.7: adopsi kredensial akun dari meta (berversi updatedAt).
+    adoptAccounts(cat.meta);
+    state.needsCatalog = false; // katalog toko sudah dipegang perangkat ini
     syncGotCatalog = true;
     saveState();
     renderSyncUI();
@@ -2877,7 +2993,12 @@ async function initSync(){
   client.on("connect", ()=>{
     syncConnected = true; renderSyncUI();
     if(role === "pemilik"){
-      client.subscribe([syncPrefix + "/sales/+", syncPrefix + "/cashier-online"], { qos:1 });
+      // v3.7: pemilik ikut berlangganan topik katalog — BUKAN untuk item
+      // katalognya, melainkan untuk amplop meta (kredensial akun) dari
+      // perangkat pemilik lain; lihat cabang "catalog" peran pemilik di
+      // handleSyncMessage. "owner-online" juga dilanggan agar pemilik
+      // lama menerbitkan ulang meta saat pemilik lain baru datang.
+      client.subscribe([syncPrefix + "/sales/+", syncPrefix + "/cashier-online", syncPrefix + "/catalog", syncPrefix + "/owner-online"], { qos:1 });
       publishCatalogNow();
       // Umumkan kehadiran: kasir yang sedang tersambung akan mengirim ulang
       // penjualan yang belum ter-ACK (retained tidak diandalkan, lihat di atas).
@@ -2955,209 +3076,115 @@ $("btnSaveSync").addEventListener("click", ()=>{
   toast("Pengaturan sinkron disimpan ✅");
 });
 
-/* ---------- layar kunci aplikasi (v2.4 + v2.9 → v3.3 LOGIN PERAN) ----------
+/* ---------- layar kunci aplikasi (v2.4 + v2.9 → v3.7 LOGIN AKUN) ----------
    Gerbang privasi: repo GitHub Pages bersifat publik, jadi siapa pun yang
    menemukan tautan aplikasi hanya berhak melihat layar ini. Tanpa masuk:
    katalog/data TIDAK dirender (lihat gerbang init di skrip utama), sinkron
    TIDAK dijalankan, dan tidak ada data seed yang tertulis.
-   v3.3: pintu masuknya kini LOGIN PERAN dua langkah.
-   LANGKAH 1 — dua kartu peran besar (👑 Pemilik / 🧾 Kasir); mengetuk kartu
-   memilih peran (bingkai karamel + centang) dan membuka langkah 2.
-   LANGKAH 2 — kredensial menurut peran terpilih & keadaan perangkat:
-   (A) Perangkat BERKODE (termasuk dikunci sesi v2.9):
-       - Peran SAMA dengan peran tersimpan → Pemilik memasukkan KODE
-         PEMILIK (salah satu dari maks. 2 kode, tersimpan sebagai hash —
-         lihat ownerCodes()) bila perangkat ini sudah mengenalnya; bila
-         belum ada kode yang dikenal, PIN perangkat menjadi cadangan;
-         bila dua-duanya belum ada, langsung masuk dan pembuatan Kode
-         Pemilik 1 ditawarkan sesudahnya. Kasir selalu langsung masuk.
-       - Peran BEDA → GANTI PERAN perangkat ini: kode toko wajib diketik
-         ulang (dinormalisasi, harus SAMA PERSIS dengan yang tersimpan)
-         dan, bila berganti KE Pemilik, kredensial pemilik seperti di
-         atas. Gagal salah satu → error, tetap terkunci, TIDAK ada
-         penulisan state. Sukses → sync.role diganti, aplikasi masuk
-         dengan peran baru (perilaku presence/katalog MQTT mengikuti
-         peran baru).
-   (B) Perangkat TANPA kode → jalan pertama kali v2.4, dibingkai peran:
-       "Masuk dengan Kode Toko" (peran = kartu yang dipilih) dan — HANYA
-       di bawah kartu Pemilik — "Buat Toko Baru" (kode dibuatkan,
-       ditampilkan besar untuk disimpan, lalu pembuatan PIN seperti
-       biasa). Kasir tidak pernah membuat toko.
-   Kedua jalan (B) hanya MENEMPELKAN peran + kode ke state yang ada — data
-   lokal lama (menu/transaksi perangkat satu-perangkat v1) tidak dihapus.
-   "Putuskan perangkat ini" (langkah 1, hanya perangkat berkode) tidak
-   berubah: membersihkan peran+kode saja, data lokal tetap ada. */
+   v3.7: pintu masuknya LOGIN AKUN satu formulir.
+   - Perangkat BELUM TERPASANG (tanpa kode toko): langkah PASANG — kode
+     toko dimasukkan SATU KALI sebagai pemasangan perangkat (bukan login
+     harian), atau "Buat Toko Baru" untuk pemilik pertama kali (kode
+     dibuatkan, ditampilkan besar untuk disimpan). Sesudah terpasang,
+     perangkat langsung lanjut ke langkah masuk; peran BELUM ditentukan
+     di langkah ini.
+   - LANGKAH MASUK: username + kata sandi; peran (Pemilik/Kasir) MENGIKUTI
+     akun yang masuk (lihat tryLogin). Tidak ada lagi kartu peran, ganti
+     peran di dalam aplikasi, atau kode angka lama: berganti akun = Keluar
+     lalu masuk lagi sebagai akun lain.
+   - Migrasi v3.7 memaksa perangkat lama yang terpasang untuk satu kali
+     masuk ulang; pemberitahuan ramah (state.loginNotice) tampil di
+     langkah masuk dan gugur sesudah masuk pertama berhasil.
+   "Putuskan perangkat ini" (langkah masuk, hanya perangkat terpasang)
+   tidak berubah: membersihkan peran+kode saja, data lokal tetap ada. */
 let lockPendingCode = null;
-let lockPickedRole = null;
 function hasStoredCode(){
   return !!(state.sync && normalizeStoreCode(state.sync.storeCode));
 }
 function showLockStep(n){
-  $("lockStepPick").style.display = n === 1 ? "block" : "none";
-  $("lockStepCred").style.display = n === 2 ? "block" : "none";
+  $("lockStepPair").style.display = n === 1 ? "block" : "none";
+  $("lockStepLogin").style.display = n === 2 ? "block" : "none";
   $("lockStepNew").style.display = n === 3 ? "block" : "none";
 }
 function openLockScreen(){
   const nm = $("lockCafeName");
   if(nm) nm.textContent = state.settings.cafeName || DEFAULT_CAFE_NAME;
-  lockPickedRole = null;
-  $("lockCardOwner").classList.remove("sel");
-  $("lockCardCashier").classList.remove("sel");
-  // Putuskan perangkat hanya masuk akal pada perangkat yang berkode.
+  // Putuskan perangkat hanya masuk akal pada perangkat yang terpasang.
   $("lockDisconnectBtn").style.display = hasStoredCode() ? "block" : "none";
-  showLockStep(1);
+  const notice = $("lockLoginNotice");
+  if(notice) notice.style.display = state.loginNotice ? "block" : "none";
+  $("lockPairErr").textContent = "";
+  $("lockLoginErr").textContent = "";
+  $("lockPass").value = "";
+  showLockStep(hasStoredCode() ? 2 : 1);
   $("lockOverlay").classList.add("show");
 }
-function finishUnlock(role){
-  state.sync.role = role;
-  state.sync.storeCode = lockPendingCode;
-  state.sessionLocked = false;
-  saveState(); // penulisan pertama untuk perangkat baru; data lama utuh
-  $("lockOverlay").classList.remove("show");
-  document.body.classList.remove("locked");
-  renderHeader(); renderQuickCash(); renderKasir(); renderRiwayat(); renderFotoPreview();
-  renderSyncUI(); initSync();
-  if(role === "pemilik" && !state.settings.pinHash){
-    // Pemilik baru: lanjut ke alur pembuatan PIN yang sudah ada
-    // (sesudahnya pinOk menawarkan pembuatan Kode Pemilik).
-    openPin("create", "kasir");
-    toast("Kode toko tersimpan 🔓 Sekarang buat PIN pemilik");
-  } else {
-    toast(role === "pemilik" ? "Selamat datang, Pemilik" : "Terhubung sebagai kasir");
-    // Pemilik yang PIN-nya sudah ada tapi belum punya Kode Pemilik:
-    // tawarkan pembuatan kode sekarang.
-    if(role === "pemilik") maybePromptOwnerCodes();
-  }
-}
-/* ---------- v3.3: langkah 1 (pilih peran) → langkah 2 (kredensial) ---------- */
-function lockCredKind(){
-  // Kredensial Pemilik di langkah 2:
-  //  "kode" — perangkat ini sudah mengenal Kode Pemilik → salah satu kode
-  //           (1 atau 2) yang berlaku;
-  //  "pin"  — belum ada Kode Pemilik yang dikenal, tapi PIN perangkat
-  //           terpasang → PIN menjadi jalan masuk cadangan;
-  //  "none" — dua-duanya belum ada (penyiapan pemilik baru) → masuk dulu,
-  //           pembuatan Kode Pemilik 1 ditawarkan sesudahnya.
-  // Kasir selalu "none" (tanpa kredensial), sesuai rancangan.
-  if(lockPickedRole !== "pemilik") return "none";
-  if(ownerCodes().length) return "kode";
-  if(state.settings && state.settings.pinHash) return "pin";
-  return "none";
-}
-function setupCredStep(){
-  const coded = hasStoredCode();
-  const storedRole = state.sync ? state.sync.role : null;
-  const switching = coded && !!storedRole && lockPickedRole !== storedRole;
-  const roleName = lockPickedRole === "pemilik" ? "Pemilik" : "Kasir";
-  const kind = lockCredKind();
-  const credName = kind === "kode" ? "<b>Kode Pemilik</b> (Kode 1 atau Kode 2)" : "<b>PIN perangkat</b>";
-  $("lockCredTitle").innerHTML = roleImgTag(lockPickedRole) + (lockPickedRole === "pemilik" ? "Masuk sebagai Pemilik" : "Masuk sebagai Kasir");
-  let desc;
-  if(!coded){
-    desc = "Masukkan <b>kode toko</b> untuk menghubungkan perangkat ini sebagai <b>" + roleName + "</b>.";
-  } else if(switching){
-    desc = "Perangkat ini tersimpan sebagai <b>" + (storedRole === "pemilik" ? "Pemilik" : "Kasir") + "</b>. Untuk berganti peran di perangkat ini, masukkan kembali <b>kode toko</b>"
-      + (kind !== "none" ? " dan " + credName : "") + ".";
-  } else if(kind !== "none"){
-    desc = "Perangkat ini dikunci. Masukkan " + credName + " untuk membuka kembali — katalog, riwayat, dan data lain tetap tersimpan aman selama terkunci.";
-  } else {
-    desc = "Perangkat ini dikunci. Ketuk <b>Masuk</b> untuk membuka kembali sebagai <b>" + roleName + "</b> — katalog, riwayat, dan data lain tetap tersimpan aman selama terkunci.";
-  }
-  $("lockCredDesc").innerHTML = desc;
-  $("lockCredPin").placeholder = kind === "kode" ? "Kode Pemilik" : "PIN Pemilik";
-  // Kolom kode: perangkat baru (gabung) atau ganti peran. Login peran yang
-  // sama tidak meminta kode lagi.
-  $("lockCredCodeWrap").style.display = (!coded || switching) ? "block" : "none";
-  $("lockCredPinWrap").style.display = kind !== "none" ? "block" : "none";
-  // Buat Toko Baru HANYA untuk Pemilik pada perangkat tanpa kode.
-  $("lockCredNewWrap").style.display = (!coded && lockPickedRole === "pemilik") ? "block" : "none";
-  $("lockCredCode").value = "";
-  $("lockCredPin").value = "";
-  $("lockCredErr").textContent = "";
-  showLockStep(2);
-}
-function pickLockRole(role){
-  lockPickedRole = role;
-  $("lockCardOwner").classList.toggle("sel", role === "pemilik");
-  $("lockCardCashier").classList.toggle("sel", role === "kasir");
-  setupCredStep();
-}
-$("lockCardOwner").addEventListener("click", ()=>pickLockRole("pemilik"));
-$("lockCardCashier").addEventListener("click", ()=>pickLockRole("kasir"));
-$("lockCredBack").addEventListener("click", ()=>{
-  lockPickedRole = null;
-  $("lockCardOwner").classList.remove("sel");
-  $("lockCardCashier").classList.remove("sel");
-  showLockStep(1);
-});
 function bootAfterUnlock(){
   $("lockOverlay").classList.remove("show");
   document.body.classList.remove("locked");
   renderHeader(); renderQuickCash(); renderKasir(); renderRiwayat(); renderFotoPreview();
   renderSyncUI(); initSync();
 }
-/* Masuk dari perangkat BERKODE: peran terpilih diterapkan (peran sama =
-   tidak berubah; peran beda = ganti peran yang sudah lolos kode + PIN),
-   kunci sesi dibuka, aplikasi masuk & sinkron menyambung dengan peran itu. */
-function finishRoleLogin(){
-  if(lockPickedRole && state.sync.role !== lockPickedRole) state.sync.role = lockPickedRole;
+/* Pemasangan selesai (kode ketikan diterima / toko baru dibuat): kode
+   disimpan, peran dikosongkan (ditentukan oleh akun saat masuk), sesi
+   tetap terkunci sampai masuk pertama berhasil. Data lokal lama (menu/
+   transaksi perangkat satu-perangkat v1) tidak dihapus — pemasangan
+   hanya menempelkan kode ke state yang ada. */
+function finishPair(code, isNewStore){
+  state.sync.storeCode = code;
+  state.sync.role = null;
+  state.sessionLocked = true;
+  // Perangkat yang BARU TERPASANG ke toko yang sudah berjalan belum
+  // memegang katalog toko: katalog pertama yang datang dari pemilik
+  // akan diadopsi utuh (sekali saja) — sesudah itu perangkat ini
+  // berdiri sendiri, lihat cabang katalog peran pemilik. Pembuat toko
+  // baru adalah SUMBER katalog pertama, jadi tidak menunggu katalog.
+  state.needsCatalog = !isNewStore;
+  saveState(); // penulisan pertama untuk perangkat baru; data lama utuh
+  $("lockDisconnectBtn").style.display = "block";
+  showLockStep(2);
+  toast("Perangkat terpasang 🔗 Sekarang masuk memakai username & kata sandi");
+}
+/* Masuk berhasil: peran = peran akun; kunci sesi dibuka; aplikasi masuk
+   & sinkron menyambung dengan peran itu. Pemilik yang belum punya PIN
+   perangkat diarahkan membuat PIN (gerbang tab Menu & Pengaturan). */
+function finishLogin(role){
+  state.sync.role = role;
   state.sessionLocked = false;
+  state.loginNotice = false;
   saveState();
   bootAfterUnlock();
-  toast(lockPickedRole === "pemilik" ? "Selamat datang, Pemilik" : "Selamat datang, Kasir");
-  // Penyiapan pemilik baru (belum ada Kode Pemilik & belum ada PIN):
-  // tawarkan pembuatan Kode Pemilik 1 sekarang.
-  if(lockPickedRole === "pemilik" && !ownerCodes().length && !state.settings.pinHash) maybePromptOwnerCodes();
+  toast(role === "pemilik" ? "Selamat datang, Pemilik" : "Selamat datang, Kasir");
+  if(role === "pemilik" && !state.settings.pinHash){
+    openPin("create", "kasir");
+    toast("Selamat datang, Pemilik — sekarang buat PIN untuk tab Menu & Pengaturan");
+  }
 }
-$("lockCredBtn").addEventListener("click", async ()=>{
-  const err = $("lockCredErr");
-  if(!lockPickedRole){ showLockStep(1); return; }
-  if(!hasStoredCode()){
-    // Perangkat baru: gabung memakai kode toko; peran = kartu yang dipilih.
-    const code = normalizeStoreCode($("lockCredCode").value);
-    if(code.length < 8){
-      err.textContent = "Kode toko tidak valid — minimal 8 karakter (huruf/angka). Periksa lagi kode dari perangkat pemilik.";
-      return;
-    }
-    err.textContent = "";
-    lockPendingCode = code;
-    finishUnlock(lockPickedRole);
+$("lockPairBtn").addEventListener("click", ()=>{
+  const code = normalizeStoreCode($("lockPairCode").value);
+  if(code.length < 8){
+    $("lockPairErr").textContent = "Kode toko tidak valid — minimal 8 karakter (huruf/angka). Periksa lagi kode dari perangkat pemilik.";
     return;
   }
-  // Perangkat berkode. Ganti peran → kode ketikan harus sama persis dengan
-  // kode tersimpan; salah → error dan TIDAK ada penulisan state.
-  const storedRole = state.sync.role;
-  const switching = !!storedRole && lockPickedRole !== storedRole;
-  if(switching){
-    const stored = normalizeStoreCode(state.sync.storeCode);
-    const typed = normalizeStoreCode($("lockCredCode").value);
-    if(!typed || typed !== stored){
-      err.textContent = "Kode toko tidak cocok dengan kode yang tersimpan di perangkat ini. Peran tidak berubah — periksa lagi kodenya.";
-      return;
-    }
-  }
-  // Kredensial Pemilik (masuk peran sama maupun ganti KE Pemilik):
-  // Kode Pemilik (salah satu) bila dikenal perangkat ini; PIN perangkat
-  // sebagai cadangan bila belum ada kode yang dikenal; tanpa keduanya
-  // (penyiapan baru) tidak ada yang diperiksa di sini.
-  const kind = lockCredKind();
-  if(kind !== "none"){
-    const v = $("lockCredPin").value.trim();
-    const ok = kind === "kode" ? await isOwnerCode(v) : (!!v && await hashPin(v) === state.settings.pinHash);
-    if(!ok){
-      err.textContent = kind === "kode"
-        ? "Kode Pemilik salah. Kunci & peran tidak berubah — coba lagi."
-        : "PIN salah. Kunci & peran tidak berubah — coba lagi.";
-      $("lockCredPin").value = "";
-      return;
-    }
+  $("lockPairErr").textContent = "";
+  finishPair(code);
+});
+$("lockPairCode").addEventListener("keydown", e=>{ if(e.key === "Enter") $("lockPairBtn").click(); });
+$("lockLoginBtn").addEventListener("click", async ()=>{
+  const err = $("lockLoginErr");
+  const role = await tryLogin($("lockUser").value, $("lockPass").value);
+  if(!role){
+    err.textContent = "Username atau kata sandi salah. Masuk tidak berubah — periksa lagi.";
+    $("lockPass").value = "";
+    return;
   }
   err.textContent = "";
-  finishRoleLogin();
+  $("lockPass").value = "";
+  finishLogin(role);
 });
-$("lockCredCode").addEventListener("keydown", e=>{ if(e.key === "Enter") $("lockCredBtn").click(); });
-$("lockCredPin").addEventListener("keydown", e=>{ if(e.key === "Enter") $("lockCredBtn").click(); });
-$("lockCredNewBtn").addEventListener("click", ()=>{
+$("lockUser").addEventListener("keydown", e=>{ if(e.key === "Enter") $("lockLoginBtn").click(); });
+$("lockPass").addEventListener("keydown", e=>{ if(e.key === "Enter") $("lockLoginBtn").click(); });
+$("lockPairNewBtn").addEventListener("click", ()=>{
   lockPendingCode = genStoreCode();
   $("lockNewCode").textContent = formatStoreCode(lockPendingCode);
   showLockStep(3);
@@ -3173,20 +3200,21 @@ $("lockCopyBtn").addEventListener("click", async ()=>{
     toast("Salin kode secara manual dari kotak di atas");
   }
 });
-$("lockNewContinue").addEventListener("click", ()=>finishUnlock("pemilik"));
-$("lockNewBack").addEventListener("click", ()=>showLockStep(2));
+$("lockNewContinue").addEventListener("click", ()=>finishPair(lockPendingCode, true));
+$("lockNewBack").addEventListener("click", ()=>showLockStep(1));
 
 $("lockDisconnectBtn").addEventListener("click", ()=>disconnectDevice());
 
 /* ---------- init sinkron ---------- */
-if(isLocked()){
-  // Terkunci: JANGAN initSync (tidak ada percobaan koneksi MQTT), jangan
-  // renderSyncUI, jangan buka overlay peran lama. Hanya layar kunci.
+if(isLocked() || !state.sync.role){
+  // Terkunci (atau terpasang tapi belum pernah masuk dengan skema akun):
+  // JANGAN initSync (tidak ada percobaan koneksi MQTT), jangan render
+  // data toko. Hanya layar kunci.
+  document.body.classList.add("locked");
   openLockScreen();
 } else {
   renderSyncUI();
   initSync();
-  if(!hadStoredState && !state.sync.role) openRoleOverlay();
 }
 </script>
 </body>
