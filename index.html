@@ -269,6 +269,17 @@
   .metodechip{display:inline-block; font-size:12px; font-weight:800; padding:2px 9px; border-radius:999px; margin-top:4px;}
   .metodechip.tunai{background:#eafaf0; color:#226b41; border:1px solid #bfe6cf;}
   .metodechip.qris{background:#fdf3e0; color:#8a5a12; border:1px solid #e5cf9f;}
+  /* Mode Tes (v3.6): lencana TES di kartu transaksi + pil header + saklar */
+  .teschip{display:inline-block; font-size:12px; font-weight:800; padding:2px 9px; border-radius:999px; margin-top:4px; background:#f3e8fd; color:#6b21a8; border:1px solid #d9bdf5;}
+  .testpill{font-size:11px; font-weight:800; padding:4px 10px; border-radius:999px; letter-spacing:.3px; background:#f5b921; color:#4a2f00; border:1px solid #d99a06;}
+  .switchrow{display:flex; align-items:center; gap:12px; margin-top:10px;}
+  .switch{position:relative; display:inline-block; width:56px; height:32px; flex:0 0 auto;}
+  .switch input{opacity:0; width:0; height:0;}
+  .switch .track{position:absolute; inset:0; border-radius:999px; background:#cbb59a; transition:.2s; cursor:pointer;}
+  .switch .track:before{content:""; position:absolute; width:24px; height:24px; left:4px; top:4px; border-radius:50%; background:#fffaf0; transition:.2s; box-shadow:0 1px 4px rgba(30,17,7,.35);}
+  .switch input:checked + .track{background:#b3402e;}
+  .switch input:checked + .track:before{transform:translateX(24px);}
+  .switchstate{font-weight:800; font-size:15px;}
 
   /* overlay pembayaran QRIS (v2.7) */
   .qrisbox{
@@ -872,6 +883,7 @@
   <div class="signrule" aria-hidden="true"><span class="sr-line"></span><span class="sr-bean"></span><span class="sr-line"></span></div>
   <div class="syncbar">
     <span class="syncbadge solo" id="syncBadge">Satu Perangkat</span>
+    <span class="testpill" id="testModePill" style="display:none;">🧪 MODE TES</span>
     <span class="syncmeta" id="syncMeta"></span>
     <button class="lockbtn" id="btnLockHeader" type="button" title="Kunci aplikasi (keluar)" aria-label="Kunci aplikasi (keluar)">🔒</button>
   </div>
@@ -936,7 +948,7 @@
       <button class="btn btn-brown" id="btnCopyReport">📋 Salin Laporan</button>
       <div class="repattach">
         <div class="repattach-t">📎 Lampiran Laporan</div>
-        <p class="repdesc">Unduh sebagai berkas .txt atau salin isinya, siap dilampirkan. Mingguan = 7 hari sampai kemarin • Bulanan = bulan ini sampai kemarin. Transaksi hari ini tidak termasuk.</p>
+        <p class="repdesc">Unduh sebagai berkas .txt atau salin isinya, siap dilampirkan. Mingguan = 7 hari terakhir (termasuk hari ini) • Bulanan = bulan ini sampai hari ini. Transaksi bertanda TES tidak pernah terhitung di laporan mana pun.</p>
         <div class="replab">Laporan Mingguan</div>
         <div class="rowflex">
           <button class="btn btn-brown" id="btnDlWeekly">📥 Unduh</button>
@@ -1096,10 +1108,19 @@
       <button class="btn btn-ghost" id="btnImport">⬆️ Pulihkan Data</button>
     </div>
 
+    <div class="setbox" id="testModeBox">
+      <h3>🧪 Mode Tes</h3>
+      <p class="desc">Selama Mode Tes <b>AKTIF</b>, setiap penjualan yang tercatat — di perangkat ini maupun penjualan masuk dari kasir — ditandai <b>TES</b> dan <b>tidak pernah terhitung</b> di omzet harian maupun laporan harian, mingguan, dan bulanan. Penjualan tes tetap tampil di Riwayat dengan lencana TES supaya tidak tertukar dengan penjualan asli. Matikan mode ini saat kafe mulai berjualan sungguhan; sejak itu penjualan tercatat sebagai penjualan asli.</p>
+      <div class="switchrow">
+        <label class="switch"><input type="checkbox" id="testModeToggle"><span class="track"></span></label>
+        <span class="switchstate" id="testModeStatus">…</span>
+      </div>
+    </div>
+
     <div class="setbox danger">
       <h3>Zona Berbahaya</h3>
-      <p class="desc"><b>Mulai bersih</b> (mis. sesudah masa coba, sebelum pemakaian sungguhan): hapus <b>semua riwayat transaksi di perangkat ini saja</b> — termasuk penjualan masuk dari kasir — supaya penghitung dan daftar penjualan kembali kosong. Menu &amp; stok, nama kafe, PIN, Kode Pemilik, kode QRIS, peran perangkat &amp; kode toko <b>tidak ikut terhapus</b>. Sesudah dihapus, aplikasi langsung bisa dipakai jualan lagi.</p>
-      <button class="btn btn-danger" id="btnWipeTx">🧹 Hapus Semua Data Transaksi (Mulai Bersih)</button>
+      <p class="desc"><b>Mulai bersih</b> (mis. sesudah masa coba, sebelum pemakaian sungguhan): hapus <b>semua transaksi bertanda TES di perangkat ini saja</b> — termasuk penjualan masuk dari kasir yang bertanda TES. Penjualan <b>asli</b> (bukan tes) <b>tidak ikut terhapus</b>. Menu &amp; stok, nama kafe, PIN, Kode Pemilik, kode QRIS, peran perangkat &amp; kode toko juga <b>tidak ikut terhapus</b>. Sesudah dihapus, aplikasi langsung bisa dipakai jualan lagi.</p>
+      <button class="btn btn-danger" id="btnWipeTx">🧹 Hapus Semua Data Tes (Mulai Bersih)</button>
       <p class="desc" style="margin-top:16px;">Hapus SEMUA data dan kembalikan aplikasi seperti baru (menu contoh awal, nama kafe bawaan, PIN dihapus). Tindakan ini tidak bisa dibatalkan.</p>
       <button class="btn btn-danger" id="btnReset">🗑️ Reset Semua Data</button>
     </div>
@@ -1310,7 +1331,7 @@ function uid(){
 
 function seedState(){
   return {
-    settings: { cafeName: DEFAULT_CAFE_NAME, pinHash: null, qrisImage: null, ownerCodes: [] },
+    settings: { cafeName: DEFAULT_CAFE_NAME, pinHash: null, qrisImage: null, ownerCodes: [], testMode: true },
     sync: { role: null, storeCode: null },
     sessionLocked: false,
     menu: SEED_MENU.map(m => ({ id: uid(), ...m })),
@@ -1344,6 +1365,16 @@ function loadState(){
     // Migrasi v2.9: kunci sesi (perangkat lama belum punya → tidak terkunci).
     if(!("sessionLocked" in s)) s.sessionLocked = false;
     s.transactions.forEach(t=>{ if(!t.origin) t.origin = "local"; if(!t.status) t.status = "local"; if(!t.metode) t.metode = "tunai"; });
+    // Migrasi v3.6 (Mode Tes): perangkat yang naik dari ≤v3.5 belum punya
+    // settings.testMode. Aturan bobon (30 Nov 2026): SEMUA yang tercatat
+    // sejauh ini adalah data tes — jadi mode tes dinyalakan dan seluruh
+    // transaksi lama ditandai tes. Hasil migrasi ditulis balik supaya
+    // benderanya persisten, bukan hanya di memori.
+    if(typeof s.settings.testMode !== "boolean"){
+      s.settings.testMode = true;
+      s.transactions.forEach(t=>{ t.tes = true; });
+      try{ localStorage.setItem(LS_KEY, JSON.stringify(s)); }catch(e){}
+    }
     return s;
   }catch(e){
     // State rusak/tidak terbaca: mulai dari state awal di memori (tanpa tulis,
@@ -1417,6 +1448,15 @@ function cartCount(){ let n=0; for(const id in cart) n += cart[id]; return n; }
 
 /* ---------- render: header ---------- */
 function todayTx(){ return state.transactions.filter(t => isToday(t.ts)); }
+/* ---------- Mode Tes (v3.6, aturan bobon 30 Nov 2026) ----------
+   settings.testMode menyala ⇒ setiap transaksi baru dicap tes:true saat
+   dibuat (di perangkat mana pun; payload sinkron membawa capnya). SEMUA
+   angka yang ditampilkan/dicetak aplikasi dihitung dari transaksi BUKAN
+   tes saja, lewat satu pintu realTx() ini — tidak ada jalur agregasi
+   kedua. Transaksi tes tetap tampil di Riwayat & Penjualan Masuk dengan
+   lencana TES, hanya tidak pernah terhitung. */
+function testModeOn(){ return !!(state.settings && state.settings.testMode); }
+function realTx(list){ return (list || []).filter(t => !t.tes); }
 /* Lencana peran di header (v3.3): pil kecil di samping nama kafe supaya
    selalu jelas perangkat ini masuk sebagai siapa. Murni tampilan. */
 const ROLE_IMG = {
@@ -1440,7 +1480,9 @@ function renderHeader(){
   $("hdrCafeName").textContent = state.settings.cafeName || DEFAULT_CAFE_NAME;
   renderRoleBadge();
   document.title = "Kasir Kafe — " + (state.settings.cafeName || DEFAULT_CAFE_NAME);
-  const tx = todayTx();
+  const pill = $("testModePill");
+  if(pill) pill.style.display = testModeOn() ? "" : "none";
+  const tx = realTx(todayTx());
   $("hdrOmzet").textContent = rp(tx.reduce((a,t)=>a+t.total,0));
   $("hdrTxCount").textContent = tx.length;
 }
@@ -1608,6 +1650,7 @@ function completeSale(metode, bayar){
     meja: $("mejaInput").value.trim(),
     items, total, bayar,
     metode: metode === "qris" ? "qris" : "tunai",
+    tes: testModeOn(),
     origin: isKasir ? "kasir" : "local",
     status: isKasir ? "menunggu" : "local"
   };
@@ -1685,14 +1728,18 @@ function metodeSplitLines(txs){
   ];
 }
 function dailyStats(){
-  const tx = todayTx();
+  const all = todayTx();
+  const tx = realTx(all);
   const omzet = tx.reduce((a,t)=>a+t.total,0);
   const sold = {};
   tx.forEach(t=>t.items.forEach(it=>{ sold[it.nama] = (sold[it.nama]||0) + it.qty; }));
   let best = null, bestQty = 0;
   for(const n in sold){ if(sold[n] > bestQty){ bestQty = sold[n]; best = n; } }
   const low = state.menu.filter(m=>m.stok<=5);
-  return { tx, omzet, best, bestQty, low };
+  // tx = transaksi ASLI hari ini (dasar semua angka); all = SEMUA transaksi
+  // hari ini termasuk tes (dasar daftar tampilan Riwayat — kartu tes tetap
+  // terlihat dengan lencana TES walau tidak terhitung).
+  return { tx, all, omzet, best, bestQty, low };
 }
 function reportString(){
   const s = dailyStats();
@@ -1740,7 +1787,7 @@ function txCardHtml(tx){
       ${txMetode(tx) === "qris"
         ? `<div class="ttotal"><span>Bayar QRIS</span><span>Tanpa kembalian</span></div>`
         : `<div class="ttotal"><span>Bayar ${rp(tx.bayar)}</span><span>Kembali ${rp(tx.bayar-tx.total)}</span></div>`}
-      <div class="badgerow">${metodeChipHtml(tx)}${txStatusChip(tx)}</div>
+      <div class="badgerow">${metodeChipHtml(tx)}${tx.tes ? '<span class="teschip">🧪 TES</span>' : ''}${txStatusChip(tx)}</div>
       <div><a class="btn btn-wa btn-small" style="margin-top:10px;" href="${waLink(tx)}" target="_blank" rel="noopener">📲 Struk WA</a></div>
     </div>`;
 }
@@ -1776,11 +1823,11 @@ function renderRiwayat(){
   $("reportText").value = reportString();
   renderInbox();
   const list = $("txList");
-  if(!s.tx.length){
+  if(!s.all.length){
     list.innerHTML = `<div class="cart-empty">Belum ada transaksi hari ini.</div>`;
     return;
   }
-  list.innerHTML = [...s.tx].reverse().map(txCardHtml).join("");
+  list.innerHTML = [...s.all].reverse().map(txCardHtml).join("");
 }
 $("btnCopyReport").addEventListener("click", async ()=>{
   const txt = $("reportText").value;
@@ -1797,22 +1844,22 @@ $("btnCopyReport").addEventListener("click", async ()=>{
    item dari it.harga × it.qty. Tidak ada jalur akuntansi kedua. Kategori
    item dicari dari menu saat ini (id → kategori, cadangan: nama); item yang
    menunya sudah dihapus masuk ember "Lainnya".
-   RENTANG (v3.1, aturan bobon 29 Nov 2026): kedua laporan BERAKHIR KEMARIN
-   — transaksi hari ini TIDAK termasuk (masih masa uji). Laporan harian
-   tidak berubah (tetap hari ini saja). */
+   RENTANG (v3.6): kedua laporan MENCAKUP hari ini lagi — pengecualian
+   masa uji sekarang diatur oleh bendera TES per transaksi (realTx),
+   bukan oleh pemotongan rentang. Aturan rentang berakhir-kemarin v3.1
+   PENSIUN. */
 const HARI_PENDEK = ["Min","Sen","Sel","Rab","Kam","Jum","Sab"];
 const BLN_PENDEK = ["Jan","Feb","Mar","Apr","Mei","Jun","Jul","Agu","Sep","Okt","Nov","Des"];
 function fmtDateFull(d){ return fmtDateTime(d.getTime()).split(" ").slice(0,4).join(" "); }
 function fmtDateShort(d){ return HARI_PENDEK[d.getDay()]+", "+d.getDate()+" "+BLN_PENDEK[d.getMonth()]+" "+d.getFullYear(); }
 function startOfDay(d){ const x = new Date(d); x.setHours(0,0,0,0); return x; }
 function periodRange(kind){
-  /* Aturan bobon (29 Nov 2026, v3.1): transaksi HARI INI tidak masuk
-     mingguan/bulanan (hari ini masih masa uji) — kedua rentang BERAKHIR
-     KEMARIN. Mingguan = 7 hari s.d. kemarin; Bulanan = tanggal 1 bulan
-     ini s.d. kemarin. Bila hari ini tanggal 1, rentang bulanan kosong
-     (start > end) — ditangani periodStats/periodReportString. */
+  /* v3.6: rentang MENCAKUP hari ini. Mingguan = 7 hari terakhir termasuk
+     hari ini; Bulanan = tanggal 1 bulan ini s.d. hari ini. Yang membuat
+     masa uji tidak terhitung sekarang adalah bendera TES (realTx di
+     periodStats), bukan lagi pemotongan rentang seperti v3.1. */
   const today = startOfDay(new Date());
-  const end = new Date(today); end.setDate(end.getDate() - 1);
+  const end = new Date(today);
   let start;
   if(kind === "mingguan"){ start = new Date(end); start.setDate(start.getDate() - 6); }
   else { start = new Date(today.getFullYear(), today.getMonth(), 1); }
@@ -1834,7 +1881,7 @@ function periodStats(kind){
   };
   let omzet = 0;
   const sold = {}, cats = {};
-  const txs = state.transactions.filter(t => byKey.hasOwnProperty(todayStr(new Date(t.ts))));
+  const txs = realTx(state.transactions).filter(t => byKey.hasOwnProperty(todayStr(new Date(t.ts))));
   txs.forEach(t=>{
     omzet += t.total;
     const p = byKey[todayStr(new Date(t.ts))];
@@ -1866,7 +1913,6 @@ function periodReportString(kind){
   } else {
     L.push("Periode: " + fmtDateFull(s.start) + " s.d. " + fmtDateFull(s.end));
   }
-  L.push("Catatan: transaksi hari ini tidak termasuk.");
   L.push("--------------------------");
   L.push("Total omzet      : " + rp(s.omzet));
   L.push("Total transaksi  : " + s.txs.length);
@@ -2194,6 +2240,7 @@ function renderSettings(){
   $("setCafeName").value = state.settings.cafeName || DEFAULT_CAFE_NAME;
   renderQrisSetting();
   renderOwnerCodeSettings();
+  renderTestModeSetting();
   if($("setRole")){
     $("setRole").value = (state.sync && state.sync.role) || "";
     const srb = $("setRoleBadge");
@@ -2248,6 +2295,12 @@ $("btnImport").addEventListener("click", ()=>{
       if(!Array.isArray(state.settings.ownerCodes)) state.settings.ownerCodes = [];
       if(!("sessionLocked" in state)) state.sessionLocked = false;
       state.transactions.forEach(t=>{ if(!t.origin) t.origin = "local"; if(!t.status) t.status = "local"; if(!t.metode) t.metode = "tunai"; });
+      // Cadangan ≤v3.5 belum mengenal Mode Tes — aturan yang sama dengan
+      // migrasi loadState v3.6: mode tes menyala, semua transaksi = tes.
+      if(typeof state.settings.testMode !== "boolean"){
+        state.settings.testMode = true;
+        state.transactions.forEach(t=>{ t.tes = true; });
+      }
       saveState();
       if(typeof initSync === "function") initSync();
       if(typeof renderSyncUI === "function") renderSyncUI();
@@ -2260,30 +2313,60 @@ $("btnImport").addEventListener("click", ()=>{
   };
   r.readAsText(f);
 });
-/* ---------- mulai bersih: hapus data transaksi saja (v3.5) ----------
+/* ---------- Mode Tes: saklar di Pengaturan (v3.6) ----------
+   Mematikan mode tes butuh konfirmasi: sejak itu setiap penjualan adalah
+   penjualan ASLI yang terhitung di semua laporan. Transaksi lama yang
+   sudah tercap TES tetap TES selamanya (tidak ikut berubah). Menyalakan
+   lagi tidak butuh konfirmasi. */
+function renderTestModeSetting(){
+  const tgl = $("testModeToggle"); if(!tgl) return;
+  const on = testModeOn();
+  tgl.checked = on;
+  $("testModeStatus").textContent = on
+    ? "AKTIF — penjualan ditandai TES, tidak terhitung"
+    : "MATI — penjualan tercatat sebagai penjualan asli";
+}
+$("testModeToggle").addEventListener("change", e=>{
+  const want = !!e.target.checked;
+  if(!want){
+    if(!confirm("Matikan Mode Tes?\n\nSesudah ini, SETIAP penjualan tercatat sebagai penjualan ASLI dan terhitung di omzet harian serta semua laporan. Transaksi lama yang bertanda TES tetap TES dan tetap tidak terhitung.\n\nLanjutkan?")){
+      e.target.checked = true;
+      renderTestModeSetting();
+      return;
+    }
+  }
+  state.settings.testMode = want;
+  saveState();
+  renderTestModeSetting(); renderHeader(); renderRiwayat();
+  toast(want ? "Mode Tes AKTIF 🧪 — penjualan ditandai TES" : "Mode Tes MATI — penjualan sekarang ASLI ✅");
+});
+
+/* ---------- mulai bersih: hapus data TES saja (v3.5, disempurnakan v3.6) ----------
    Tab Pengaturan sendiri tergerbang PIN perangkat (gerbang yang sama
    dengan semua tindakan Pengaturan lain, termasuk Reset penuh di bawah);
    tindakan ini menambah konfirmasi ganda yang merinci cakupannya.
-   Yang dihapus HANYA state.transactions di perangkat ini — tidak ada
-   simpanan transaksi turunan lain (daftar Penjualan Masuk & penghitung
-   selalu diturunkan dari state.transactions saat render). Menu, stok,
-   settings (PIN, Kode Pemilik, QRIS, nama kafe) dan konfigurasi sinkron
-   (peran & kode toko) TIDAK disentuh. Catatan sinkron: penjualan yang
-   sudah ter-ACK tidak akan bangkit lagi dari kasir (kasir hanya mengirim
-   ulang yang belum ter-ACK); penjualan yang ACK-nya hilang bisa terkirim
-   ulang oleh kasir dan tercatat kembali dengan tanggal aslinya — dengan
+   Yang dihapus HANYA transaksi bertanda TES (tes === true) di perangkat
+   ini — penjualan ASLI tidak disentuh, dan tidak ada simpanan transaksi
+   turunan lain (daftar Penjualan Masuk & penghitung selalu diturunkan
+   dari state.transactions saat render). Menu, stok, settings (PIN, Kode
+   Pemilik, QRIS, nama kafe) dan konfigurasi sinkron (peran & kode toko)
+   TIDAK disentuh. Catatan sinkron: penjualan tes kasir yang sudah ter-ACK
+   tidak akan bangkit lagi dari kasir (kasir hanya mengirim ulang yang
+   belum ter-ACK); penjualan yang ACK-nya hilang bisa terkirim ulang oleh
+   kasir dan tercatat kembali dengan tanggal + cap TES aslinya — dengan
    saringan hari-ini v3.5, penjualan lama seperti itu tidak lagi tampil
-   di daftar Penjualan Masuk, hanya kembali ke data riwayat/laporan. */
+   di daftar Penjualan Masuk, hanya kembali ke data riwayat. */
 $("btnWipeTx").addEventListener("click", ()=>{
-  const n = state.transactions.length;
-  if(!n){ toast("Tidak ada data transaksi di perangkat ini."); return; }
-  if(!confirm("Hapus SEMUA data transaksi di perangkat ini (" + n + " transaksi)?\n\nYang DIHAPUS: seluruh riwayat transaksi di perangkat ini, termasuk penjualan masuk dari kasir. Penghitung hari ini, daftar Penjualan Masuk, dan laporan akan kembali kosong.\n\nYang TIDAK dihapus: menu & stok, nama kafe, PIN, Kode Pemilik, kode QRIS, peran perangkat & kode toko.")) return;
-  if(!confirm("Sekali lagi: penghapusan ini TIDAK bisa dibatalkan — data transaksi di perangkat ini hilang permanen. Lanjutkan?")) return;
-  state.transactions = [];
+  const testTx = state.transactions.filter(t=>t.tes === true);
+  const n = testTx.length;
+  if(!n){ toast("Tidak ada data tes di perangkat ini — tidak ada yang perlu dihapus."); return; }
+  if(!confirm("Hapus SEMUA data TES di perangkat ini (" + n + " transaksi bertanda TES)?\n\nYang DIHAPUS: hanya transaksi bertanda TES di perangkat ini, termasuk penjualan masuk dari kasir yang bertanda TES.\n\nYang TIDAK dihapus: penjualan ASLI (bukan tes) tetap utuh, begitu juga menu & stok, nama kafe, PIN, Kode Pemilik, kode QRIS, peran perangkat & kode toko.")) return;
+  if(!confirm("Sekali lagi: penghapusan data TES ini TIDAK bisa dibatalkan — data tes di perangkat ini hilang permanen. Lanjutkan?")) return;
+  state.transactions = state.transactions.filter(t=>t.tes !== true);
   cart = {};
   saveState();
   renderHeader(); renderKasir(); renderRiwayat(); renderAdminMenu();
-  toast("Semua data transaksi dihapus — mulai bersih 🧹");
+  toast("Semua data tes dihapus — mulai bersih 🧹");
 });
 $("btnReset").addEventListener("click", ()=>{
   if(!confirm("Yakin reset SEMUA data? Menu, stok, transaksi, dan PIN akan dihapus dan kembali seperti baru.")) return;
@@ -2655,7 +2738,8 @@ function publishSale(tx){
   const payload = JSON.stringify({
     id: tx.id, ts: tx.ts, meja: tx.meja || "",
     items: tx.items, total: tx.total, bayar: tx.bayar,
-    metode: tx.metode === "qris" ? "qris" : "tunai"
+    metode: tx.metode === "qris" ? "qris" : "tunai",
+    tes: tx.tes === true
   });
   try{ mqttClient.publish(syncPrefix + "/sales/" + tx.id, payload, { qos:1, retain:true }); }catch(e){}
 }
@@ -2738,6 +2822,7 @@ function handleSyncMessage(topic, text){
       items: sale.items, total: sale.total || 0,
       bayar: (sale.bayar == null ? (sale.total || 0) : sale.bayar),
       metode: sale.metode === "qris" ? "qris" : "tunai",
+      tes: sale.tes === true,
       origin: "kasir", status: "terkirim"
     };
     state.transactions.push(tx);
