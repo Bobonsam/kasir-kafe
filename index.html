@@ -385,6 +385,23 @@
   .replab{margin-top:12px; font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:.6px; color:var(--brown);}
   .repattach .rowflex .btn{flex:1; width:auto; margin-top:8px;}
 
+  /* pemilih laporan per tanggal (v4.1) — kalender audit tanggal lampau */
+  .repseg{display:flex; gap:8px; margin:12px 0 4px;}
+  .repseg-btn{
+    flex:1; padding:11px 6px; font-size:15px; font-weight:700; cursor:pointer;
+    border:2px solid #e3d0ab; border-radius:12px; background:#fff; color:var(--brown);
+  }
+  .repseg-btn.active{background:var(--brown); border-color:var(--brown); color:#fff;}
+  #repPickBox .field{margin-top:10px;}
+  .reptitle{font-family:var(--font-display); font-size:19px; font-weight:800; color:var(--espresso); margin:13px 0 10px;}
+  .repstats{margin-bottom:8px;}
+  .repdayrow{
+    display:flex; justify-content:space-between; gap:10px; padding:8px 2px;
+    border-bottom:1px dashed var(--cream2); font-size:14px;
+  }
+  .repdayrow span:last-child{font-weight:700; color:var(--espresso); white-space:nowrap;}
+  .repdayrow span:nth-child(2){color:var(--muted); white-space:nowrap;}
+
   /* menu admin */
   .mrow{
     background:var(--paper); border:1px solid #efdfc2; border-radius:var(--radius); box-shadow:var(--shadow-sm);
@@ -764,7 +781,7 @@
     #view-riwayat.active{
       display:grid; align-items:start; column-gap:18px;
       grid-template-columns:minmax(0,1fr) minmax(0,1fr);
-      grid-template-areas:"sumh sumh" "sum sum" "reph txh" "rep inbox" "rep tx";
+      grid-template-areas:"sumh sumh" "sum sum" "reph txh" "rep inbox" "rep tx" "audh audh" "aud aud";
     }
     #view-riwayat > h2.sec:nth-of-type(1){grid-area:sumh;}
     #view-riwayat > .sumgrid{grid-area:sum; grid-template-columns:repeat(4,1fr);}
@@ -773,6 +790,8 @@
     #view-riwayat > #inboxSection{grid-area:inbox;}
     #view-riwayat > h2.sec:nth-of-type(3){grid-area:txh;}
     #view-riwayat > #txList{grid-area:tx;}
+    #view-riwayat > #repPickHead{grid-area:audh;}
+    #view-riwayat > #repPickBox{grid-area:aud;}
 
     /* Menu: formulir di kiri (menempel), daftar menu di kanan */
     #view-menu.active{
@@ -1012,6 +1031,32 @@
 
     <h2 class="sec">Transaksi Hari Ini</h2>
     <div id="txList"></div>
+
+    <h2 class="sec" id="repPickHead">📅 Laporan per Tanggal</h2>
+    <div class="formbox" id="repPickBox">
+      <p class="repdesc">Buka laporan hari, minggu, atau bulan mana pun untuk memeriksa selisih di tanggal kejadiannya. Ketuk kolom tanggal untuk membuka kalender. Angka hanya menghitung transaksi ASLI — transaksi bertanda TES tidak pernah terhitung di sini.</p>
+      <div class="repseg">
+        <button type="button" class="repseg-btn active" data-repmode="harian">Harian</button>
+        <button type="button" class="repseg-btn" data-repmode="mingguan">Mingguan</button>
+        <button type="button" class="repseg-btn" data-repmode="bulanan">Bulanan</button>
+      </div>
+      <div class="field" id="repDateField">
+        <label for="repDate">Pilih tanggal</label>
+        <input type="date" id="repDate">
+      </div>
+      <div class="field" id="repMonthField" style="display:none;">
+        <label for="repMonth">Pilih bulan</label>
+        <input type="month" id="repMonth">
+      </div>
+      <div class="reptitle" id="repTitle">—</div>
+      <div class="sumgrid repstats">
+        <div class="sumbox"><div class="lbl">Omzet</div><div class="val" id="repOmzet">Rp0</div></div>
+        <div class="sumbox"><div class="lbl">Jumlah Transaksi</div><div class="val" id="repTxCount">0</div></div>
+        <div class="sumbox"><div class="lbl">Tunai</div><div class="val small" id="repTunai">Rp0</div></div>
+        <div class="sumbox"><div class="lbl">QRIS</div><div class="val small" id="repQris">Rp0</div></div>
+      </div>
+      <div id="repBody"></div>
+    </div>
   </section>
 
   <!-- ============ MENU (PIN) ============ -->
@@ -2029,6 +2074,7 @@ function renderRiwayat(){
     ? s.low.map(m=>`<span class="lowstock">${esc(m.nama)}: ${m.stok}</span>`).join("<br>")
     : "—";
   $("reportText").value = reportString();
+  renderReportPicker();
   renderInbox();
   const list = $("txList");
   if(!s.all.length){
@@ -2073,8 +2119,10 @@ function periodRange(kind){
   else { start = new Date(today.getFullYear(), today.getMonth(), 1); }
   return { start, end };
 }
-function periodStats(kind){
-  const { start, end } = periodRange(kind);
+/* Inti agregasi periode atas rentang tanggal EKSPLISIT (v4.1: dipakai
+   laporan lampiran lewat periodStats DAN pemilih laporan per tanggal —
+   tetap SATU jalur akuntansi, aturan realTx yang sama). */
+function rangeStats(start, end){
   const days = Math.max(0, Math.round((end - start)/86400000) + 1);
   const perDay = [];
   const byKey = {};
@@ -2110,6 +2158,10 @@ function periodStats(kind){
   perDay.forEach(p=>{ if(p.omzet > 0 && (!bestDay || p.omzet > bestDay.omzet)) bestDay = p; });
   const low = state.menu.filter(m=>m.stok<=5);
   return { start, end, days, empty: days === 0, perDay, txs, omzet, top, catList, bestDay, low };
+}
+function periodStats(kind){
+  const { start, end } = periodRange(kind);
+  return rangeStats(start, end);
 }
 function periodReportString(kind){
   const s = periodStats(kind);
@@ -2203,6 +2255,91 @@ $("btnDlMonthly").addEventListener("click", ()=>{
 });
 $("btnCopyWeekly").addEventListener("click", ()=>copyReportText(periodReportString("mingguan")));
 $("btnCopyMonthly").addEventListener("click", ()=>copyReportText(periodReportString("bulanan")));
+
+/* ---------- laporan per tanggal (v4.1) — audit tanggal lampau ----------
+   Perintah bobon 30 Nov 2026 12:10: "kasih calender nya kei, buat yang
+   harian,mingguan,bulanan — takutnya nanti kalo pas eror gabisa lihat
+   tanggal". Pemilik bisa membuka tanggal KEJADIAN selisih dan memeriksa
+   transaksinya satu per satu.
+   KONVENSI RENTANG sama persis dengan periodRange() laporan lampiran:
+   mingguan = 7 hari BERAKHIR pada tanggal jangkar (jangkar − 6 s.d.
+   jangkar); bulanan = tanggal 1 s.d. hari ini untuk bulan berjalan,
+   atau s.d. tanggal terakhir untuk bulan lampau; harian = satu hari.
+   Angka lewat rangeStats + realTx yang sama — transaksi TES tidak
+   terhitung di total maupun daftar. Bawaan saat dibuka: hari ini /
+   minggu ini / bulan ini (tidak disimpan antar sesi). */
+const HARI_PANJANG = ["Minggu","Senin","Selasa","Rabu","Kamis","Jumat","Sabtu"];
+const BLN_PANJANG = ["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
+function fmtLongDate(d){ return HARI_PANJANG[d.getDay()]+", "+d.getDate()+" "+BLN_PANJANG[d.getMonth()]+" "+d.getFullYear(); }
+function fmtLongDatePlain(d){ return d.getDate()+" "+BLN_PANJANG[d.getMonth()]+" "+d.getFullYear(); }
+function repWeekTitle(start, end){
+  if(start.getFullYear() === end.getFullYear() && start.getMonth() === end.getMonth())
+    return "Minggu: " + start.getDate() + "–" + end.getDate() + " " + BLN_PANJANG[start.getMonth()] + " " + start.getFullYear();
+  if(start.getFullYear() === end.getFullYear())
+    return "Minggu: " + start.getDate() + " " + BLN_PANJANG[start.getMonth()] + " – " + end.getDate() + " " + BLN_PANJANG[end.getMonth()] + " " + start.getFullYear();
+  return "Minggu: " + fmtLongDatePlain(start) + " – " + fmtLongDatePlain(end);
+}
+function pickedRange(kind, anchor){
+  const day = startOfDay(anchor);
+  if(kind === "harian") return { start: day, end: new Date(day) };
+  if(kind === "mingguan"){
+    const start = new Date(day); start.setDate(start.getDate() - 6);
+    return { start, end: day };
+  }
+  const start = new Date(day.getFullYear(), day.getMonth(), 1);
+  const today = startOfDay(new Date());
+  const end = (day.getFullYear() === today.getFullYear() && day.getMonth() === today.getMonth())
+    ? today
+    : new Date(day.getFullYear(), day.getMonth() + 1, 0);
+  return { start, end };
+}
+let repMode = "harian";
+let repAnchor = todayStr();            // "yyyy-mm-dd" (mode harian + mingguan)
+let repMonthVal = todayStr().slice(0, 7); // "yyyy-mm" (mode bulanan)
+function repAnchorDate(){
+  if(repMode === "bulanan"){
+    const p = repMonthVal.split("-");
+    return new Date(+p[0] || 1970, ((+p[1] || 1) - 1), 1);
+  }
+  const p = repAnchor.split("-");
+  return new Date(+p[0] || 1970, ((+p[1] || 1) - 1), +p[2] || 1);
+}
+function renderReportPicker(){
+  const box = $("repPickBox"); if(!box) return;
+  document.querySelectorAll(".repseg-btn").forEach(b =>
+    b.classList.toggle("active", b.dataset.repmode === repMode));
+  $("repDateField").style.display = repMode === "bulanan" ? "none" : "";
+  $("repMonthField").style.display = repMode === "bulanan" ? "" : "none";
+  const dateIn = $("repDate"), monIn = $("repMonth");
+  if(dateIn.value !== repAnchor) dateIn.value = repAnchor;
+  if(monIn.value !== repMonthVal) monIn.value = repMonthVal;
+  dateIn.max = todayStr();
+  monIn.max = todayStr().slice(0, 7);
+  const { start, end } = pickedRange(repMode, repAnchorDate());
+  const s = rangeStats(start, end);
+  $("repTitle").textContent =
+    repMode === "harian" ? fmtLongDate(start) :
+    repMode === "mingguan" ? repWeekTitle(start, end) :
+    BLN_PANJANG[start.getMonth()] + " " + start.getFullYear();
+  const sp = metodeSplit(s.txs);
+  $("repOmzet").textContent = rp(s.omzet);
+  $("repTxCount").textContent = s.txs.length;
+  $("repTunai").textContent = rp(sp.tunai.sum) + " (" + sp.tunai.n + " transaksi)";
+  $("repQris").textContent = rp(sp.qris.sum) + " (" + sp.qris.n + " transaksi)";
+  const body = $("repBody");
+  if(repMode === "harian"){
+    body.innerHTML = s.txs.length
+      ? [...s.txs].reverse().map(txCardHtml).join("")
+      : `<div class="cart-empty">Tidak ada transaksi asli pada tanggal ini.</div>`;
+  } else {
+    body.innerHTML = s.perDay.map(p =>
+      `<div class="repdayrow"><span>${fmtDateShort(p.date)}</span><span>${p.count} transaksi</span><span>${rp(p.omzet)}</span></div>`).join("");
+  }
+}
+document.querySelectorAll(".repseg-btn").forEach(b =>
+  b.addEventListener("click", ()=>{ repMode = b.dataset.repmode; renderReportPicker(); }));
+$("repDate").addEventListener("change", e =>{ if(e.target.value) repAnchor = e.target.value; renderReportPicker(); });
+$("repMonth").addEventListener("change", e =>{ if(e.target.value) repMonthVal = e.target.value; renderReportPicker(); });
 
 /* ---------- foto produk (formulir menu) ----------
    Foto WAJIB dikompres di sisi klien sebelum disimpan: katalog tersinkron
