@@ -402,6 +402,13 @@
   .repdayrow span:last-child{font-weight:700; color:var(--espresso); white-space:nowrap;}
   .repdayrow span:nth-child(2){color:var(--muted); white-space:nowrap;}
 
+  /* pengeluaran (v4.3) */
+  .expcard{border-left:5px solid var(--red);}
+  .expamt{color:var(--red);}
+  .expsecttl{font-family:var(--font-display); font-size:16px; font-weight:800; color:var(--espresso); margin:16px 0 8px;}
+  .exptotal{display:flex; justify-content:space-between; gap:10px; padding:9px 2px; font-size:15px; border-top:2px solid var(--cream2); margin-top:4px;}
+  .exptotal span:last-child{font-weight:800; color:var(--red); white-space:nowrap;}
+
   /* menu admin */
   .mrow{
     background:var(--paper); border:1px solid #efdfc2; border-radius:var(--radius); box-shadow:var(--shadow-sm);
@@ -781,7 +788,7 @@
     #view-riwayat.active{
       display:grid; align-items:start; column-gap:18px;
       grid-template-columns:minmax(0,1fr) minmax(0,1fr);
-      grid-template-areas:"sumh sumh" "sum sum" "reph txh" "rep inbox" "rep tx" "audh audh" "aud aud";
+      grid-template-areas:"sumh sumh" "sum sum" "reph txh" "rep inbox" "rep tx" "audh audh" "aud aud" "exph exph" "exp exp";
     }
     #view-riwayat > h2.sec:nth-of-type(1){grid-area:sumh;}
     #view-riwayat > .sumgrid{grid-area:sum; grid-template-columns:repeat(4,1fr);}
@@ -792,6 +799,8 @@
     #view-riwayat > #txList{grid-area:tx;}
     #view-riwayat > #repPickHead{grid-area:audh;}
     #view-riwayat > #repPickBox{grid-area:aud;}
+    #view-riwayat > #expHead{grid-area:exph;}
+    #view-riwayat > #expBox{grid-area:exp;}
 
     /* Menu: formulir di kiri (menempel), daftar menu di kanan */
     #view-menu.active{
@@ -810,6 +819,46 @@
       grid-template-columns:minmax(0,1fr) minmax(0,1fr);
     }
     #view-pengaturan .setbox{margin-bottom:0;}
+  }
+
+  /* ================= LAYAR PENDEK / LANDSCAPE HP (v4.3) =================
+     Bug (bobon 30 Nov 2026 13:50, bukti tangkapan layar): HP diputar
+     landscape → tinggi viewport hanya ±360–400 CSS px. Tumpukan header
+     lengket (merek + bilah sinkron + kartu omzet ≈190px) + tab bar
+     tetap menyisakan irisan konten yang sempit, dan panel keranjang
+     tier ≥768px (sticky top:208px, max-height:calc(100vh − 298px))
+     menyusut jadi ±62px — tombol Bayar nyaris tak terjangkau.
+     Perbaikan di mode tinggi ≤500px (khas landscape HP; potret tidak
+     tersentuh):
+     1) Header RINGKAS dan TIDAK lengket (position:static) — mengecil
+        lalu ikut tergeser hilang saat menggulir, area konten mendapat
+        tinggi viewport penuh. Kartu omzet menyusut jadi baris ramping
+        (label + angka sebaris), bukan hilang — angka hari ini tetap
+        terbaca sekilas di awal.
+     2) Panel lengket tier lebar (keranjang POS + formulir Menu)
+        dimatikan: mengalir normal, seluruh isinya terjangkau gulir.
+     3) Bantalan bawah body diperbesar (≥ tinggi tab bar ±64px +
+        margin) supaya item PERTAMA & TERAKHIR setiap daftar tampil
+        UTUH, tidak tertutup header/tab bar, di semua tab. */
+  @media (max-height: 500px){
+    header{position:static; padding:6px 14px 7px; box-shadow:0 3px 10px rgba(43,26,18,.25);}
+    .brandrow{gap:9px;}
+    .logomark{width:28px; height:28px; border-radius:9px;}
+    .logomark svg{width:17px; height:17px;}
+    header .cafe-name{font-size:17px;}
+    header .sub{display:none;}
+    header .signrule{display:none;}
+    .syncbar{margin-top:4px;}
+    .syncbadge{padding:2px 8px; font-size:10px;}
+    .syncmeta{font-size:11px;}
+    .keluarbtn{min-height:32px; padding:0 12px; font-size:13px; border-radius:10px;}
+    .omzet-bar{margin-top:4px; gap:8px;}
+    .omzet-box{padding:2px 10px; display:flex; align-items:baseline; gap:7px;}
+    .omzet-box .lbl{font-size:10px;}
+    .omzet-box .val{font-size:13px;}
+    #view-kasir .cartbox{position:static; max-height:none; overflow-y:visible;}
+    #view-menu > .formbox{position:static;}
+    body{padding-bottom:100px;}
   }
 
   /* ================= LAYAR SAMBUTAN / SPLASH (v3.1; latar foto v3.2) =================
@@ -1000,6 +1049,8 @@
     <div class="sumgrid">
       <div class="sumbox"><div class="lbl">Omzet</div><div class="val" id="sumOmzet">Rp0</div></div>
       <div class="sumbox"><div class="lbl">Jumlah Transaksi</div><div class="val" id="sumTx">0</div></div>
+      <div class="sumbox"><div class="lbl">Pengeluaran</div><div class="val" id="sumPengeluaran">Rp0</div></div>
+      <div class="sumbox"><div class="lbl">Laba Bersih</div><div class="val" id="sumLaba">Rp0</div></div>
       <div class="sumbox"><div class="lbl">Menu Terlaris</div><div class="val small" id="sumBest">—</div></div>
       <div class="sumbox"><div class="lbl">Stok Menipis (≤5)</div><div class="val small" id="sumLow">—</div></div>
     </div>
@@ -1034,7 +1085,7 @@
 
     <h2 class="sec" id="repPickHead">📅 Laporan per Tanggal</h2>
     <div class="formbox" id="repPickBox">
-      <p class="repdesc">Buka laporan hari, minggu, atau bulan mana pun untuk memeriksa selisih di tanggal kejadiannya. Ketuk kolom tanggal untuk membuka kalender. Angka hanya menghitung transaksi ASLI — transaksi bertanda TES tidak pernah terhitung di sini.</p>
+      <p class="repdesc">Buka laporan hari, minggu, atau bulan mana pun untuk memeriksa selisih di tanggal kejadiannya. Ketuk kolom tanggal untuk membuka kalender. Angka hanya menghitung transaksi ASLI — transaksi bertanda TES tidak pernah terhitung di sini. Pengeluaran &amp; Laba Bersih periode terpilih ikut tampil.</p>
       <div class="repseg">
         <button type="button" class="repseg-btn active" data-repmode="harian">Harian</button>
         <button type="button" class="repseg-btn" data-repmode="mingguan">Mingguan</button>
@@ -1054,8 +1105,54 @@
         <div class="sumbox"><div class="lbl">Jumlah Transaksi</div><div class="val" id="repTxCount">0</div></div>
         <div class="sumbox"><div class="lbl">Tunai</div><div class="val small" id="repTunai">Rp0</div></div>
         <div class="sumbox"><div class="lbl">QRIS</div><div class="val small" id="repQris">Rp0</div></div>
+        <div class="sumbox"><div class="lbl">Pengeluaran</div><div class="val small" id="repPengeluaran">Rp0</div></div>
+        <div class="sumbox"><div class="lbl">Laba Bersih</div><div class="val small" id="repLaba">Rp0</div></div>
       </div>
       <div id="repBody"></div>
+    </div>
+
+    <h2 class="sec" id="expHead">💸 Pengeluaran</h2>
+    <div class="formbox" id="expBox">
+      <p class="repdesc">Catat belanja &amp; biaya di sini supaya laporan memuat <b>Laba Bersih = Omzet − Pengeluaran</b>. Kategori <b>Stok</b> + produk + jumlah = stok produk itu otomatis bertambah (restok). Pengeluaran <b>tidak ikut Mode Tes</b> — selalu terhitung di laporan. Pengeluaran tersinkron ke perangkat seberang seperti penjualan.</p>
+      <div class="field" style="margin-top:0;">
+        <label for="expKet">Keterangan</label>
+        <input id="expKet" type="text" placeholder="cth: Beli gula pasir 5 kg" autocomplete="off">
+      </div>
+      <div class="rowflex">
+        <div class="field">
+          <label for="expNominal">Nominal (Rp)</label>
+          <input id="expNominal" type="number" inputmode="numeric" min="0" placeholder="50000">
+        </div>
+        <div class="field">
+          <label for="expKategori">Kategori</label>
+          <select id="expKategori">
+            <option value="Stok">Stok</option>
+            <option value="Operasional">Operasional</option>
+            <option value="Lainnya">Lainnya</option>
+          </select>
+        </div>
+      </div>
+      <div id="expStokFields" style="display:none;">
+        <div class="rowflex">
+          <div class="field">
+            <label for="expProduk">Produk yang dibeli (opsional)</label>
+            <select id="expProduk"></select>
+          </div>
+          <div class="field">
+            <label for="expJumlah">Jumlah dibeli</label>
+            <input id="expJumlah" type="number" inputmode="numeric" min="0" placeholder="10">
+          </div>
+        </div>
+        <p class="repdesc">Isi produk + jumlah bila belanja ini restok satu produk — stoknya bertambah otomatis saat disimpan. Kosongkan produk untuk belanja stok umum (tanpa restok otomatis).</p>
+      </div>
+      <div class="field">
+        <label for="expWaktu">Tanggal &amp; jam pengeluaran</label>
+        <input id="expWaktu" type="datetime-local">
+      </div>
+      <button class="btn btn-primary" id="btnSaveExpense">💾 Simpan Pengeluaran</button>
+      <div class="expsecttl">Pengeluaran Hari Ini</div>
+      <div id="expList"></div>
+      <div class="exptotal"><span>Total pengeluaran hari ini</span><span id="expTotalToday">Rp0</span></div>
     </div>
   </section>
 
@@ -1083,6 +1180,7 @@
         <select id="fKategori">
           <option value="Kopi">Kopi</option>
           <option value="Non-Kopi">Non-Kopi</option>
+          <option value="Makanan Ringan">Makanan Ringan</option>
           <option value="Lainnya">Lainnya</option>
         </select>
       </div>
@@ -1427,8 +1525,14 @@ const SEED_MENU = [
 /* Kategori bawaan untuk pemasangan baru. Kategori "Makanan" dihapus dari
    bawaan atas permintaan pemilik (29 Nov 2026) — TETAPI data lama yang masih
    menyimpan item berkategori lain (mis. "Makanan") tidak diubah/dihapus:
-   item seperti itu tetap tampil di "Semua", tetap bisa diedit & dihapus. */
-const CATEGORIES = ["Kopi","Non-Kopi","Lainnya"];
+   item seperti itu tetap tampil di "Semua", tetap bisa diedit & dihapus.
+   v4.3 (30 Nov 2026): "Makanan Ringan" menjadi kategori kelas-satu atas
+   perintah bobon — kategorinya ADA walau belum ada produknya (chip POS +
+   pilihan kategori formulir Menu), tetapi ATURAN PRIVASI KERAS berlaku:
+   TIDAK ada item makanan ringan apa pun di seed publik dan tidak ada
+   item menu asli Delobby yang ditanam; bagian ini lahir KOSONG dan
+   pemilik mengisinya sendiri di perangkatnya. */
+const CATEGORIES = ["Kopi","Non-Kopi","Makanan Ringan","Lainnya"];
 
 let uidCounter = Date.now();
 function uid(){
@@ -1451,7 +1555,8 @@ function seedState(){
     loginNotice: false,
     needsCatalog: false,
     menu: SEED_MENU.map(m => ({ id: uid(), ...m })),
-    transactions: []
+    transactions: [],
+    expenses: []
   };
 }
 
@@ -1510,6 +1615,15 @@ function loadState(){
     }
     // Migrasi v4.0: suara notifikasi pembayaran (perangkat lama → menyala).
     if(typeof s.settings.dingSound !== "boolean") s.settings.dingSound = true;
+    // Migrasi v4.3: daftar pengeluaran (perangkat lama belum punya → kosong;
+    // menu/transaksi TIDAK disentuh — menu lama hanya "mendapat" kategori
+    // baru yang tersedia, isinya persis seperti sebelumnya). Ditulis balik
+    // seperti migrasi v3.6 supaya persisten, bukan hanya di memori.
+    if(!Array.isArray(s.expenses)){
+      s.expenses = [];
+      try{ localStorage.setItem(LS_KEY, JSON.stringify(s)); }catch(e){}
+    }
+    s.expenses.forEach(e=>{ if(!e.origin) e.origin = "local"; if(!e.status) e.status = "local"; });
     return s;
   }catch(e){
     // State rusak/tidak terbaca: mulai dari state awal di memori (tanpa tulis,
@@ -1732,12 +1846,15 @@ function renderHeader(){
 
 /* ---------- render: kasir ---------- */
 function renderChips(){
-  // Kategori yang tampil = kategori bawaan yang punya item, DITAMBAH kategori
-  // warisan apa pun yang masih ada di data tersimpan (mis. "Makanan" dari
-  // versi lama) supaya item lama tetap bisa disaring & tidak tersembunyi.
+  // Kategori yang tampil = SEMUA kategori bawaan (v4.3: kategori kelas-satu
+  // seperti "Makanan Ringan" harus ADA sebagai chip walau belum ada
+  // produknya — bagian itu lahir kosong dan pemilik mengisinya sendiri),
+  // DITAMBAH kategori warisan apa pun yang masih ada di data tersimpan
+  // (mis. "Makanan" dari versi lama) supaya item lama tetap bisa disaring
+  // & tidak tersembunyi.
   const present = [];
   state.menu.forEach(m=>{ if(m.kategori && !present.includes(m.kategori)) present.push(m.kategori); });
-  const ordered = [...CATEGORIES.filter(c=>present.includes(c)), ...present.filter(c=>!CATEGORIES.includes(c))];
+  const ordered = [...CATEGORIES, ...present.filter(c=>!CATEGORIES.includes(c))];
   const cats = ["Semua", ...ordered];
   $("kasirChips").innerHTML = cats.map(c =>
     `<button class="chip ${kasirCat===c?'on':''}" data-cat="${esc(c)}">${esc(c)}</button>`).join("");
@@ -1747,7 +1864,12 @@ function renderChips(){
 }
 function renderMenuGrid(){
   const items = state.menu.filter(m => kasirCat==="Semua" || m.kategori===kasirCat);
-  if(!items.length){ $("menuGrid").innerHTML = `<div class="cart-empty">Belum ada menu di kategori ini.</div>`; return; }
+  if(!items.length){
+    $("menuGrid").innerHTML = kasirCat === "Makanan Ringan"
+      ? `<div class="cart-empty">Belum ada makanan ringan — tambah lewat Menu</div>`
+      : `<div class="cart-empty">Belum ada menu di kategori ini.</div>`;
+    return;
+  }
   $("menuGrid").innerHTML = items.map(m=>{
     const q = cart[m.id]||0, habis = m.stok<=0;
     return `<div class="card ${q>0?'in':''} ${habis?'habis':''}" data-add="${m.id}">
@@ -1980,10 +2102,37 @@ function metodeSplitLines(txs){
     "QRIS: " + s.qris.n + " transaksi — " + rp(s.qris.sum)
   ];
 }
+/* ---------- pengeluaran (v4.3) ----------
+   Catatan biaya kafe: {id, ts, keterangan, nominal, kategori
+   ("Stok"|"Operasional"|"Lainnya"), produkId?, jumlah?, origin, status}.
+   Aturan akuntansi (keputusan desain v4.3):
+   - Pengeluaran dihitung menurut ts TERCATATnya (tanggal bisa diedit
+     saat mencatat, mis. belanja kemarin baru dicatat hari ini).
+   - Pengeluaran TIDAK mengurangi Omzet; ia berdiri sebagai angka
+     sendiri dan melahirkan Laba Bersih = Omzet − Pengeluaran di semua
+     laporan (harian, mingguan, bulanan, pemilih per tanggal).
+   - Pengeluaran TIDAK ikut Mode Tes: tidak ada cap tes pada
+     pengeluaran, ia SELALU terhitung — belanja stok masa uji pun
+     adalah uang yang benar-benar keluar. (Hapus Data Tes tidak
+     menyentuh pengeluaran.)
+   - Kategori "Stok" + produkId + jumlah = RESTOK OTOMATIS: stok
+     produk bertambah di perangkat pencatat; lewat sinkronisasi,
+     pemilik menerapkan kenaikan yang sama ke katalognya (sumber
+     katalog) dan menerbitkan ulang — kasir menerima stok akhir lewat
+     katalog, BUKAN dengan menerapkan ulang dari catatan pengeluaran
+     (mencegah ganda). Menghapus catatan restok TIDAK mengurangi stok
+     kembali (aturan konservatif; teks konfirmasi hapusnya menyatakan
+     itu dengan jelas). */
+function allExpenses(){ return Array.isArray(state.expenses) ? state.expenses : []; }
+function expensesOn(dateKey){ return allExpenses().filter(e => todayStr(new Date(e.ts)) === dateKey); }
+function expenseSum(list){ return (list || []).reduce((a,e)=>a+(Number(e.nominal)||0),0); }
+
 function dailyStats(){
   const all = todayTx();
   const tx = realTx(all);
   const omzet = tx.reduce((a,t)=>a+t.total,0);
+  const pengeluaran = expenseSum(expensesOn(todayStr()));
+  const laba = omzet - pengeluaran;
   const sold = {};
   tx.forEach(t=>t.items.forEach(it=>{ sold[it.nama] = (sold[it.nama]||0) + it.qty; }));
   let best = null, bestQty = 0;
@@ -1992,7 +2141,7 @@ function dailyStats(){
   // tx = transaksi ASLI hari ini (dasar semua angka); all = SEMUA transaksi
   // hari ini termasuk tes (dasar daftar tampilan Riwayat — kartu tes tetap
   // terlihat dengan lencana TES walau tidak terhitung).
-  return { tx, all, omzet, best, bestQty, low };
+  return { tx, all, omzet, pengeluaran, laba, best, bestQty, low };
 }
 function reportString(){
   const s = dailyStats();
@@ -2007,6 +2156,8 @@ function reportString(){
   lines.push("Pembayaran:");
   lines.push("• " + sp[0]);
   lines.push("• " + sp[1]);
+  lines.push("Pengeluaran    : " + rp(s.pengeluaran));
+  lines.push("Laba bersih    : " + rp(s.laba));
   lines.push("Menu terlaris  : " + (s.best ? (s.best+" ("+s.bestQty+" terjual)") : "-"));
   lines.push("");
   lines.push("Stok menipis (≤5):");
@@ -2069,6 +2220,8 @@ function renderRiwayat(){
   const s = dailyStats();
   $("sumOmzet").textContent = rp(s.omzet);
   $("sumTx").textContent = s.tx.length;
+  $("sumPengeluaran").textContent = rp(s.pengeluaran);
+  $("sumLaba").textContent = rp(s.laba);
   $("sumBest").textContent = s.best ? (s.best+" ("+s.bestQty+")") : "—";
   $("sumLow").innerHTML = s.low.length
     ? s.low.map(m=>`<span class="lowstock">${esc(m.nama)}: ${m.stok}</span>`).join("<br>")
@@ -2076,6 +2229,7 @@ function renderRiwayat(){
   $("reportText").value = reportString();
   renderReportPicker();
   renderInbox();
+  renderExpenses();
   const list = $("txList");
   if(!s.all.length){
     list.innerHTML = `<div class="cart-empty">Belum ada transaksi hari ini.</div>`;
@@ -2090,6 +2244,134 @@ $("btnCopyReport").addEventListener("click", async ()=>{
     $("reportText").select(); document.execCommand("copy"); toast("Laporan tersalin 📋");
   }
 });
+
+/* ---------- formulir + daftar pengeluaran (v4.3) ----------
+   Tersedia untuk KEDUA peran dan TIDAK digerbang PIN (seperti mencatat
+   penjualan) — pengeluaran adalah catatan operasional harian, bukan
+   pengaturan. Daftar di bagian ini menampilkan pengeluaran HARI INI
+   (pola yang sama dengan "Transaksi Hari Ini"); pengeluaran tanggal
+   lain terbaca lewat Laporan per Tanggal & laporan periode. */
+function expStatusChip(exp){
+  const role = state.sync ? state.sync.role : null;
+  if(exp.origin === "kasir"){
+    if(role === "pemilik") return `<span class="statuschip in">📥 Dari Kasir</span>`;
+    if(role === "kasir") return exp.status === "terkirim"
+      ? `<span class="statuschip sent">✅ Terkirim ke pemilik</span>`
+      : `<span class="statuschip wait">⏳ Menunggu terkirim</span>`;
+    return "";
+  }
+  if(exp.origin === "pemilik"){
+    if(role === "kasir") return `<span class="statuschip in">📥 Dari Pemilik</span>`;
+    if(role === "pemilik") return exp.status === "terkirim"
+      ? `<span class="statuschip sent">✅ Terkirim ke kasir</span>`
+      : `<span class="statuschip wait">⏳ Menunggu terkirim</span>`;
+    return "";
+  }
+  if(role) return `<span class="statuschip sent">Di perangkat ini</span>`;
+  return "";
+}
+function expCardHtml(exp, withDelete){
+  const prod = exp.produkId ? state.menu.find(x=>x.id===exp.produkId) : null;
+  const restok = exp.produkId && exp.jumlah
+    ? `<div class="titems">Restok: ${esc(prod ? prod.nama : "Produk")} ×${exp.jumlah}</div>` : "";
+  return `
+    <div class="tx expcard">
+      <div class="thead"><span>${fmtTime(exp.ts)} WIB</span><span class="expamt">−${rp(exp.nominal)}</span></div>
+      <div class="tmeta">${esc(exp.kategori || "Lainnya")} • ${fmtDateShort(new Date(exp.ts))}</div>
+      <div class="titems">${esc(exp.keterangan || "")}</div>
+      ${restok}
+      <div class="badgerow">${expStatusChip(exp)}</div>
+      ${withDelete ? `<div><button type="button" class="mini red" style="margin-top:10px;" data-expdel="${exp.id}">🗑️ Hapus</button></div>` : ""}
+    </div>`;
+}
+function toLocalInputValue(d){
+  const p = n => String(n).padStart(2, "0");
+  return d.getFullYear() + "-" + p(d.getMonth()+1) + "-" + p(d.getDate()) + "T" + p(d.getHours()) + ":" + p(d.getMinutes());
+}
+function renderExpenses(){
+  const list = $("expList"); if(!list) return;
+  // Kolom restok mengikuti kategori terpilih (keadaan awal: Stok).
+  if($("expKategori")) $("expStokFields").style.display = $("expKategori").value === "Stok" ? "" : "none";
+  // Pilihan produk restok mengikuti katalog saat ini (termasuk item
+  // Makanan Ringan); pilihan yang sedang dipakai tidak dijatuhkan
+  // hanya karena daftar dirender ulang (mis. ada sinkron masuk).
+  const sel = $("expProduk");
+  if(sel){
+    const prev = sel.value;
+    sel.innerHTML = `<option value="">— Belanja umum (tanpa produk) —</option>` +
+      state.menu.map(m=>`<option value="${m.id}">${esc(m.nama)} (stok ${m.stok})</option>`).join("");
+    if([...sel.options].some(o=>o.value===prev)) sel.value = prev;
+  }
+  const wkt = $("expWaktu");
+  if(wkt && !wkt.value) wkt.value = toLocalInputValue(new Date());
+  const today = expensesOn(todayStr());
+  $("expTotalToday").textContent = rp(expenseSum(today));
+  if(!today.length){
+    list.innerHTML = `<div class="cart-empty">Belum ada pengeluaran hari ini.</div>`;
+    return;
+  }
+  list.innerHTML = [...today].reverse().map(e=>expCardHtml(e, true)).join("");
+  list.querySelectorAll("[data-expdel]").forEach(b =>
+    b.addEventListener("click", ()=>deleteExpense(b.dataset.expdel)));
+}
+function resetExpenseForm(){
+  $("expKet").value = ""; $("expNominal").value = ""; $("expJumlah").value = "";
+  $("expKategori").value = "Stok";
+  $("expStokFields").style.display = "";
+  if($("expProduk")) $("expProduk").value = "";
+  $("expWaktu").value = toLocalInputValue(new Date());
+}
+$("expKategori").addEventListener("change", e=>{
+  $("expStokFields").style.display = e.target.value === "Stok" ? "" : "none";
+});
+$("btnSaveExpense").addEventListener("click", ()=>{
+  const ket = $("expKet").value.trim();
+  const nominal = parseFloat($("expNominal").value) || 0;
+  if(!ket){ toast("Isi keterangan pengeluaran dulu"); return; }
+  if(!(nominal > 0)){ toast("Nominal pengeluaran harus lebih dari Rp0"); return; }
+  const kategori = $("expKategori").value;
+  let produkId = null, jumlah = 0;
+  if(kategori === "Stok"){
+    produkId = $("expProduk").value || null;
+    jumlah = parseInt($("expJumlah").value, 10) || 0;
+    if(produkId && !(jumlah > 0)){ toast("Isi jumlah produk yang dibeli untuk restok"); return; }
+    if(!produkId) jumlah = 0;
+  }
+  let ts = Date.now();
+  const wv = $("expWaktu").value;
+  if(wv){ const d = new Date(wv); if(!isNaN(d.getTime())) ts = d.getTime(); }
+  const role = state.sync ? state.sync.role : null;
+  const exp = {
+    id: uid(), ts, keterangan: ket, nominal, kategori,
+    origin: role === "kasir" ? "kasir" : (role === "pemilik" ? "pemilik" : "local"),
+    status: role ? "menunggu" : "local"
+  };
+  if(produkId){ exp.produkId = produkId; exp.jumlah = jumlah; }
+  if(!Array.isArray(state.expenses)) state.expenses = [];
+  state.expenses.push(exp);
+  // Restok otomatis di perangkat pencatat (kedua peran): stok naik di
+  // sini; sisi pemilik juga menerbitkan ulang katalog lewat saveState.
+  if(produkId){
+    const m = state.menu.find(x=>x.id===produkId);
+    if(m) m.stok += jumlah;
+  }
+  saveState();
+  if(role && typeof publishExpense === "function") publishExpense(exp);
+  resetExpenseForm();
+  renderHeader(); renderKasir(); renderRiwayat(); renderAdminMenu();
+  toast("Pengeluaran tersimpan 💸");
+});
+function deleteExpense(id){
+  const exp = allExpenses().find(x=>x.id===id); if(!exp) return;
+  let msg = 'Hapus pengeluaran "' + exp.keterangan + '" (' + rp(exp.nominal) + ')?';
+  if(exp.produkId && exp.jumlah)
+    msg += "\n\nStok tidak ikut dikurangi — sesuaikan di Menu bila perlu.";
+  if(!confirm(msg)) return;
+  state.expenses = state.expenses.filter(x=>x.id!==id);
+  saveState();
+  renderHeader(); renderRiwayat();
+  toast("Pengeluaran dihapus");
+}
 
 /* ---------- laporan mingguan + bulanan (lampiran .txt) ----------
    Agregasi memakai aturan yang SAMA PERSIS dengan laporan harian: semua
@@ -2128,7 +2410,7 @@ function rangeStats(start, end){
   const byKey = {};
   for(let i=0;i<days;i++){
     const d = new Date(start); d.setDate(d.getDate()+i);
-    const p = { date:d, count:0, omzet:0 };
+    const p = { date:d, count:0, omzet:0, pengeluaran:0 };
     perDay.push(p); byKey[todayStr(d)] = p;
   }
   const catOf = it => {
@@ -2150,6 +2432,17 @@ function rangeStats(start, end){
       cs.qty += it.qty; cs.rev += rev;
     });
   });
+  // Pengeluaran (v4.3): dihitung menurut ts tercatatnya, masuk ember hari
+  // yang sama dengan transaksi — tanpa saringan TES (pengeluaran tidak
+  // mengenal Mode Tes) dan tanpa mengurangi omzet.
+  let pengeluaran = 0;
+  allExpenses().forEach(e=>{
+    const k = todayStr(new Date(e.ts));
+    if(byKey.hasOwnProperty(k)){
+      const nom = Number(e.nominal) || 0;
+      byKey[k].pengeluaran += nom; pengeluaran += nom;
+    }
+  });
   const top = Object.keys(sold).map(n=>({ nama:n, qty:sold[n].qty, rev:sold[n].rev }))
     .sort((a,b)=> (b.qty - a.qty) || (b.rev - a.rev)).slice(0,5);
   const catList = Object.keys(cats).map(c=>({ nama:c, qty:cats[c].qty, rev:cats[c].rev }))
@@ -2157,7 +2450,7 @@ function rangeStats(start, end){
   let bestDay = null;
   perDay.forEach(p=>{ if(p.omzet > 0 && (!bestDay || p.omzet > bestDay.omzet)) bestDay = p; });
   const low = state.menu.filter(m=>m.stok<=5);
-  return { start, end, days, empty: days === 0, perDay, txs, omzet, top, catList, bestDay, low };
+  return { start, end, days, empty: days === 0, perDay, txs, omzet, pengeluaran, laba: omzet - pengeluaran, top, catList, bestDay, low };
 }
 function periodStats(kind){
   const { start, end } = periodRange(kind);
@@ -2180,6 +2473,8 @@ function periodReportString(kind){
   L.push("Pembayaran:");
   L.push("• " + sp[0]);
   L.push("• " + sp[1]);
+  L.push("Total pengeluaran: " + rp(s.pengeluaran));
+  L.push("Laba bersih      : " + rp(s.laba));
   L.push("Rata-rata per hari: " + rp(s.days > 0 ? Math.round(s.omzet / s.days) : 0) + " (" + s.days + " hari)");
   if(!s.txs.length) L.push("Belum ada transaksi pada periode ini.");
   L.push("");
@@ -2326,11 +2621,21 @@ function renderReportPicker(){
   $("repTxCount").textContent = s.txs.length;
   $("repTunai").textContent = rp(sp.tunai.sum) + " (" + sp.tunai.n + " transaksi)";
   $("repQris").textContent = rp(sp.qris.sum) + " (" + sp.qris.n + " transaksi)";
+  $("repPengeluaran").textContent = rp(s.pengeluaran);
+  $("repLaba").textContent = rp(s.laba);
   const body = $("repBody");
   if(repMode === "harian"){
-    body.innerHTML = s.txs.length
+    // Daftar pengeluaran hari itu ikut ditampilkan di bawah transaksi
+    // (v4.3) supaya tanggal kejadian selisih bisa diaudit utuh:
+    // penjualan DAN biaya pada hari yang sama.
+    const dayExp = expensesOn(todayStr(start));
+    const expHtml = `<div class="expsecttl">Pengeluaran hari itu — total ${rp(expenseSum(dayExp))}</div>` +
+      (dayExp.length
+        ? [...dayExp].reverse().map(e=>expCardHtml(e, false)).join("")
+        : `<div class="cart-empty">Tidak ada pengeluaran pada tanggal ini.</div>`);
+    body.innerHTML = (s.txs.length
       ? [...s.txs].reverse().map(txCardHtml).join("")
-      : `<div class="cart-empty">Tidak ada transaksi asli pada tanggal ini.</div>`;
+      : `<div class="cart-empty">Tidak ada transaksi asli pada tanggal ini.</div>`) + expHtml;
   } else {
     body.innerHTML = s.perDay.map(p =>
       `<div class="repdayrow"><span>${fmtDateShort(p.date)}</span><span>${p.count} transaksi</span><span>${rp(p.omzet)}</span></div>`).join("");
@@ -2659,6 +2964,9 @@ $("btnImport").addEventListener("click", ()=>{
       }
       // Cadangan ≤v3.9 belum mengenal suara notifikasi (v4.0 → menyala).
       if(typeof state.settings.dingSound !== "boolean") state.settings.dingSound = true;
+      // Cadangan ≤v4.2 belum mengenal daftar pengeluaran (v4.3 → kosong).
+      if(!Array.isArray(state.expenses)) state.expenses = [];
+      state.expenses.forEach(e=>{ if(!e.origin) e.origin = "local"; if(!e.status) e.status = "local"; });
       saveState();
       if(typeof initSync === "function") initSync();
       if(typeof renderSyncUI === "function") renderSyncUI();
@@ -3106,6 +3414,32 @@ function publishAck(id){
   try{ mqttClient.publish(syncPrefix + "/ack/" + id, "ok", { qos:1, retain:true }); }catch(e){}
 }
 
+/* ---------- pengeluaran & ACK-nya (v4.3) ----------
+   Pola keandalan yang SAMA PERSIS dengan penjualan: terbit per-id
+   (retained, QoS 1), penerima membalas ACK di topik ack/<id> yang sama,
+   pengirim mengirim ulang yang belum ter-ACK saat kehadiran pihak
+   seberang terdeteksi. Bedanya dari penjualan: pengeluaran mengalir
+   DUA ARAH (kasir → pemilik dan pemilik → kasir), karena laporan kedua
+   perangkat harus lengkap. Deduplikasi di penerima berdasarkan id —
+   kiriman ulang tidak pernah menggandakan catatan, dan kenaikan stok
+   restok hanya diterapkan satu kali (lihat cabang expenses/ di
+   handleSyncMessage). */
+function publishExpense(exp){
+  if(!mqttClient || !syncPrefix) return;
+  const payload = JSON.stringify({
+    id: exp.id, ts: exp.ts, keterangan: exp.keterangan || "",
+    nominal: exp.nominal || 0, kategori: exp.kategori || "Lainnya",
+    produkId: exp.produkId || null, jumlah: exp.jumlah || 0,
+    origin: exp.origin || "local"
+  });
+  try{ mqttClient.publish(syncPrefix + "/expenses/" + exp.id, payload, { qos:1, retain:true }); }catch(e){}
+}
+function republishPendingExpenses(){
+  allExpenses()
+    .filter(e=>e.status === "menunggu")
+    .forEach(e=>publishExpense(e));
+}
+
 /* ---------- kehadiran (presence) ----------
    Broker publik EMQX TIDAK meneruskan pesan retained ke subscriber baru
    (terverifikasi langsung 29 Nov 2026 — lihat TEST-REPORT v2.1), jadi
@@ -3153,20 +3487,26 @@ function handleSyncMessage(topic, text){
   const role = state.sync.role;
 
   if(rest === "cashier-online" && role === "pemilik"){
-    // Kasir baru saja tersambung — kirim katalog terbaru sekarang juga.
+    // Kasir baru saja tersambung — kirim katalog terbaru sekarang juga,
+    // plus kirim ulang pengeluaran pemilik yang belum ter-ACK kasir.
     publishCatalogNow();
+    republishPendingExpenses();
     return;
   }
   if(rest === "owner-online" && role === "kasir"){
-    // Pemilik baru saja tersambung — kirim ulang penjualan belum ter-ACK.
+    // Pemilik baru saja tersambung — kirim ulang penjualan + pengeluaran
+    // kasir yang belum ter-ACK.
     republishPendingSales();
+    republishPendingExpenses();
     return;
   }
   if(rest === "owner-online" && role === "pemilik"){
     // Pemilik LAIN baru tersambung — terbitkan ulang katalog + meta agar
     // ia menerima kredensial akun terbaru (presence simetris v3.7;
-    // di v3.3 tidak ada yang menanggapi pemilik yang baru datang).
+    // di v3.3 tidak ada yang menanggapi pemilik yang baru datang),
+    // plus kirim ulang pengeluaran yang belum ter-ACK.
     publishCatalogNow();
+    republishPendingExpenses();
     return;
   }
 
@@ -3256,14 +3596,67 @@ function handleSyncMessage(topic, text){
     return;
   }
 
-  if(rest.indexOf("ack/") === 0 && role === "kasir"){
+  if(rest.indexOf("expenses/") === 0){
+    // Pengeluaran dari perangkat seberang (dua arah — lihat publishExpense).
+    let ex; try{ ex = JSON.parse(text); }catch(e){ return; }
+    if(!ex || !ex.id) return;
+    const known = allExpenses().find(x=>x.id === ex.id);
+    if(known){
+      // Sudah pernah diterima. Kirim ulang ACK HANYA bila salinan kami
+      // berstatus "terkirim" (= catatan ini memang datang dari perangkat
+      // lain; ACK sebelumnya mungkin hilang). Salinan berstatus
+      // "menunggu" adalah catatan BUATAN SENDIRI yang memantul balik
+      // lewat langganan topik yang sama — meng-ACK-nya berarti menandai
+      // terkirim tanpa pihak seberang pernah menerima. Abaikan.
+      if(known.status === "terkirim") publishAck(ex.id);
+      return;
+    }
+    const exp = {
+      id: ex.id, ts: ex.ts || Date.now(), keterangan: String(ex.keterangan || ""),
+      nominal: Number(ex.nominal) || 0,
+      kategori: ["Stok","Operasional","Lainnya"].includes(ex.kategori) ? ex.kategori : "Lainnya",
+      origin: ex.origin === "kasir" ? "kasir" : "pemilik",
+      status: "terkirim"
+    };
+    if(ex.produkId && (Number(ex.jumlah) || 0) > 0){ exp.produkId = ex.produkId; exp.jumlah = Number(ex.jumlah); }
+    if(!Array.isArray(state.expenses)) state.expenses = [];
+    state.expenses.push(exp);
+    // Restok lewat sinkron: PEMILIK menerapkan kenaikan stok ke
+    // katalognya (ia sumber katalog) — saveState di bawah menerbitkan
+    // ulang katalog berisi stok baru itu. KASIR tidak menerapkan di
+    // sini: stoknya tiba lewat katalog pemilik. Menerapkan di kedua
+    // jalur akan menggandakan stok kasir begitu katalog tiba.
+    if(role === "pemilik" && exp.produkId){
+      const m = state.menu.find(x=>x.id===exp.produkId);
+      if(m) m.stok += exp.jumlah;
+    }
+    saveState();
+    publishAck(exp.id);
+    renderHeader(); renderKasir(); renderRiwayat(); renderAdminMenu();
+    toast("💸 Pengeluaran masuk dari " + (exp.origin === "kasir" ? "Kasir" : "Pemilik"));
+    return;
+  }
+
+  if(rest.indexOf("ack/") === 0){
     const id = rest.slice(4);
-    const tx = state.transactions.find(t=>t.id === id);
-    if(tx && tx.status !== "terkirim"){
-      tx.status = "terkirim";
+    // ACK penjualan: hanya kasir yang menunggu ACK penjualan (dari pemilik).
+    if(role === "kasir"){
+      const tx = state.transactions.find(t=>t.id === id);
+      if(tx && tx.status !== "terkirim"){
+        tx.status = "terkirim";
+        saveState();
+        renderRiwayat(); renderHeader();
+        toast("✅ Penjualan terkirim ke pemilik");
+        return;
+      }
+    }
+    // ACK pengeluaran: kedua peran bisa menunggu (pengeluaran dua arah).
+    const exp = allExpenses().find(x=>x.id === id);
+    if(exp && exp.status === "menunggu"){
+      exp.status = "terkirim";
       saveState();
       renderRiwayat(); renderHeader();
-      toast("✅ Penjualan terkirim ke pemilik");
+      toast("✅ Pengeluaran terkirim ke " + (role === "kasir" ? "pemilik" : "kasir"));
     }
     return;
   }
@@ -3301,18 +3694,26 @@ async function initSync(){
       // perangkat pemilik lain; lihat cabang "catalog" peran pemilik di
       // handleSyncMessage. "owner-online" juga dilanggan agar pemilik
       // lama menerbitkan ulang meta saat pemilik lain baru datang.
-      client.subscribe([syncPrefix + "/sales/+", syncPrefix + "/cashier-online", syncPrefix + "/catalog", syncPrefix + "/owner-online"], { qos:1 });
+      // v4.3: pemilik juga berlangganan expenses/+ (pengeluaran kasir) dan
+      // ack/+ (balasan kasir untuk pengeluaran pemilik).
+      client.subscribe([syncPrefix + "/sales/+", syncPrefix + "/cashier-online", syncPrefix + "/catalog", syncPrefix + "/owner-online", syncPrefix + "/expenses/+", syncPrefix + "/ack/+"], { qos:1 });
       publishCatalogNow();
       // Umumkan kehadiran: kasir yang sedang tersambung akan mengirim ulang
       // penjualan yang belum ter-ACK (retained tidak diandalkan, lihat di atas).
       publishPresence("owner-online");
+      // Kirim ulang pengeluaran pemilik yang belum ter-ACK (kasir mungkin
+      // sudah tersambung lebih dulu).
+      republishPendingExpenses();
     } else if(role === "kasir"){
-      client.subscribe([syncPrefix + "/catalog", syncPrefix + "/ack/+", syncPrefix + "/owner-online"], { qos:1 });
+      // v4.3: kasir juga berlangganan expenses/+ (pengeluaran pemilik).
+      client.subscribe([syncPrefix + "/catalog", syncPrefix + "/ack/+", syncPrefix + "/owner-online", syncPrefix + "/expenses/+"], { qos:1 });
       // Umumkan kehadiran: pemilik yang sedang tersambung akan menerbitkan
       // ulang katalog terbarunya untuk perangkat ini.
       publishPresence("cashier-online");
-      // Kirim ulang penjualan yang belum terkonfirmasi (mis. checkout saat offline).
+      // Kirim ulang penjualan + pengeluaran yang belum terkonfirmasi
+      // (mis. checkout/mencatat saat offline).
       republishPendingSales();
+      republishPendingExpenses();
     }
   });
   client.on("close",   ()=>{ syncConnected = false; renderSyncUI(); });
