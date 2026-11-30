@@ -3434,7 +3434,9 @@ function publishSale(tx){
     items: tx.items, total: tx.total, bayar: tx.bayar,
     metode: tx.metode === "qris" ? "qris" : "tunai",
     tes: tx.tes === true,
-    origin: tx.origin === "pemilik" ? "pemilik" : "kasir"
+    origin: tx.origin === "pemilik" ? "pemilik"
+      : tx.origin === "kasir" ? "kasir"
+      : (state.sync && state.sync.role === "pemilik" ? "pemilik" : "kasir")
   });
   try{ mqttClient.publish(syncPrefix + "/sales/" + tx.id, payload, { qos:1, retain:true }); }catch(e){}
 }
@@ -3493,6 +3495,24 @@ function publishPresence(topic){
 function republishPendingSales(){
   const role = state.sync ? state.sync.role : null;
   if(!role) return;
+  // Backfill v4.4 (perintah bobon 17:16: "singkronkan semua"): penjualan
+  // LAMA buatan perangkat ini sendiri yang belum pernah tersinkron
+  // (origin "local" — era penjualan pemilik belum diterbitkan) ikut
+  // diterbitkan, supaya selisih historis (kasus nyata: penjualan Rp5.000
+  // di HP pemilik yang tidak pernah sampai ke tablet kasir) tertutup.
+  // Promosi hanya menyentuh metadata sinkron (origin/status) milik
+  // perangkat ini sendiri; nominal/item/tanggal tidak berubah. Penjualan
+  // TES tidak pernah ikut — data tes tinggal di perangkat pencatatnya.
+  // Penerima men-dedupe per id, jadi terbit ulang tidak menggandakan.
+  let promoted = false;
+  state.transactions.forEach(t=>{
+    if(t.origin === "local" && t.tes !== true){
+      t.origin = role;
+      t.status = "menunggu";
+      promoted = true;
+    }
+  });
+  if(promoted) saveState();
   state.transactions
     .filter(t=>t.origin === role && t.status === "menunggu" && t.tes !== true)
     .forEach(t=>publishSale(t));
