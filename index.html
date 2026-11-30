@@ -460,6 +460,21 @@
   }
   .toast.show{display:block;}
 
+  /* ---------- baner pembayaran diterima / penjualan masuk (v4.0) ----------
+     Baner tetap di atas layar (tidak menghalangi antrean kasir di bawahnya):
+     tampil ±5,5 detik, hilang sendiri, dan hilang juga saat diketuk. */
+  .paybanner{
+    position:fixed; top:10px; left:50%; transform:translate(-50%,-16px); z-index:110;
+    width:min(94vw,480px); background:#eafaf0; border:2px solid var(--green); border-radius:18px;
+    box-shadow:0 14px 34px rgba(43,26,18,.35); padding:14px 18px 13px; text-align:center;
+    opacity:0; pointer-events:none; transition:opacity .22s ease, transform .22s ease; cursor:pointer;
+  }
+  .paybanner.show{opacity:1; transform:translate(-50%,0); pointer-events:auto;}
+  .paybanner .pb-title{font-weight:900; color:var(--green); font-size:18px;}
+  .paybanner .pb-amount{font-family:var(--font-display); font-weight:900; font-size:38px; color:var(--espresso); line-height:1.15;}
+  .paybanner .pb-sub{font-weight:800; font-size:14px; color:var(--brown);}
+  .paybanner .pb-change{margin-top:6px; font-weight:900; font-size:24px; color:var(--green);}
+
   /* ---------- layar kunci aplikasi (v2.4) ----------
      Perangkat tanpa kode toko hanya melihat layar ini: header/main/tabbar
      disembunyikan total dan tidak ada data katalog yang dirender ke DOM. */
@@ -1180,6 +1195,15 @@
       </div>
     </div>
 
+    <div class="setbox" id="dingBox">
+      <h3>🔔 Suara Notifikasi Pembayaran</h3>
+      <p class="desc">Bunyi <b>ka-ching</b> mesin kasir berbunyi di perangkat ini saat pembayaran diterima, dan — di perangkat pemilik — saat penjualan kasir masuk lewat sinkronisasi (selama aplikasi terbuka; tidak ada bunyi saat aplikasi tertutup). Matikan bila kafe butuh suasana senyap — baner pemberitahuannya tetap tampil.</p>
+      <div class="switchrow">
+        <label class="switch"><input type="checkbox" id="dingToggle"><span class="track"></span></label>
+        <span class="switchstate" id="dingStatus">…</span>
+      </div>
+    </div>
+
     <div class="setbox danger">
       <h3>Zona Berbahaya</h3>
       <p class="desc"><b>Mulai bersih</b> (mis. sesudah masa coba, sebelum pemakaian sungguhan): hapus <b>semua transaksi bertanda TES di perangkat ini saja</b> — termasuk penjualan masuk dari kasir yang bertanda TES. Penjualan <b>asli</b> (bukan tes) <b>tidak ikut terhapus</b>. Menu &amp; stok, nama kafe, PIN, akun masuk, kode QRIS, peran perangkat &amp; kode toko juga <b>tidak ikut terhapus</b>. Sesudah dihapus, aplikasi langsung bisa dipakai jualan lagi.</p>
@@ -1288,7 +1312,8 @@
     <div class="qtotlbl">Total yang Dibayar</div>
     <div class="qtotal" id="qrisTotal">Rp0</div>
     <p class="qnote">Pelanggan memindai kode di atas, lalu memasukkan nominal persis sebesar total ini di aplikasi pembayarannya.</p>
-    <button class="btn btn-primary" id="btnQrisConfirm">✅ Pembayaran Diterima</button>
+    <p class="qnote">Aplikasi <b>tidak</b> mendeteksi pembayaran QRIS secara otomatis. Kasir menekan tombol di bawah ini hanya sesudah pelanggan menunjukkan pembayaran berhasil di HP-nya — tombol itulah konfirmasi kasir yang mencatat penjualan ini.</p>
+    <button class="btn btn-primary" id="btnQrisConfirm">Pembayaran Diterima</button>
     <button class="btn btn-ghost" id="btnQrisCancel">Batal</button>
   </div>
 </div>
@@ -1307,6 +1332,15 @@
 </div>
 
 <div class="toast" id="toast"></div>
+
+<!-- Baner konfirmasi pembayaran (v4.0): dipakai perangkat penjual sesudah
+     checkout dan perangkat pemilik saat penjualan kasir tiba lewat sinkron. -->
+<div class="paybanner" id="payBanner" role="status">
+  <div class="pb-title" id="payBannerTitle">✅ Pembayaran diterima</div>
+  <div class="pb-amount" id="payBannerAmount">Rp0</div>
+  <div class="pb-sub" id="payBannerSub">Tunai</div>
+  <div class="pb-change" id="payBannerChange" style="display:none;">Kembalian <span id="payBannerChangeVal">Rp0</span></div>
+</div>
 
 <script>
 "use strict";
@@ -1366,7 +1400,7 @@ function uid(){
 
 function seedState(){
   return {
-    settings: { cafeName: DEFAULT_CAFE_NAME, pinHash: null, qrisImage: null, accounts: null, loginV37: true, testMode: true },
+    settings: { cafeName: DEFAULT_CAFE_NAME, pinHash: null, qrisImage: null, accounts: null, loginV37: true, testMode: true, dingSound: true },
     sync: { role: null, storeCode: null },
     sessionLocked: false,
     loginNotice: false,
@@ -1429,6 +1463,8 @@ function loadState(){
       s.transactions.forEach(t=>{ t.tes = true; });
       try{ localStorage.setItem(LS_KEY, JSON.stringify(s)); }catch(e){}
     }
+    // Migrasi v4.0: suara notifikasi pembayaran (perangkat lama → menyala).
+    if(typeof s.settings.dingSound !== "boolean") s.settings.dingSound = true;
     return s;
   }catch(e){
     // State rusak/tidak terbaca: mulai dari state awal di memori (tanpa tulis,
@@ -1468,6 +1504,79 @@ function toast(msg){
   const t = $("toast"); t.textContent = msg; t.classList.add("show");
   clearTimeout(toastTimer); toastTimer = setTimeout(()=>t.classList.remove("show"), 2600);
 }
+
+/* ---------- notifikasi pembayaran diterima / penjualan masuk (v4.0) ----------
+   Dua momen berbunyi + berbaner:
+   1) Perangkat PENJUAL sesudah checkout tersimpan: baner "Pembayaran
+      diterima" (+ nominal kembalian besar untuk tunai). Untuk QRIS,
+      momen ini tiba HANYA sesudah kasir menekan tombol "Pembayaran
+      Diterima" di overlay QRIS — konfirmasi kasir, BUKAN deteksi
+      otomatis: QRIS kafe statis dan aplikasi tidak punya koneksi
+      bank/gateway apa pun.
+   2) Perangkat PEMILIK saat penjualan kasir TIBA lewat sinkronisasi:
+      baner "Penjualan masuk — dari Kasir". Titik panggilnya di cabang
+      sales/ handleSyncMessage hanya tercapai untuk id transaksi yang
+      BELUM pernah diterima (duplikat/kiriman ulang berhenti di cabang
+      kirim-ulang-ACK), jadi baner + bunyi menyala tepat satu kali per
+      penjualan. Hanya selama aplikasi terbuka — tanpa server, tidak
+      ada notifikasi saat aplikasi tertutup.
+   Bunyi: ka-ching mesin kasir ASLI pilihan bobon (30 Nov 2026) —
+   berkas notif-kaching.mp3 di folder aplikasi (ikut cache service
+   worker), diputar lewat elemen Audio. Sumbernya video Soundify
+   "KACHING (Cash Register)" kiriman bobon; isinya sudah diukur sebelum
+   dipakai (semburan logam + parsial lonceng ±2,4/5,2/8 kHz — benar
+   ka-ching, bukan musik/ucapan), dipotong 0–1,45 dtk dan dinormalkan
+   ke max −3,7 dB. Berkas dimuat sesudah interaksi pertama (kebijakan
+   autoplay peramban); kegagalan putar (perangkat senyap, berkas belum
+   termuat) tidak boleh mengganggu kasir — semua dibungkus try/catch.
+   Bisa dimatikan di Pengaturan (settings.dingSound, bawaan menyala). */
+let notifAudio = null;
+function ensureNotifAudio(){
+  if(notifAudio) return notifAudio;
+  try{ notifAudio = new Audio("notif-kaching.mp3"); notifAudio.preload = "auto"; }
+  catch(e){ notifAudio = null; }
+  return notifAudio;
+}
+["pointerdown", "keydown", "touchstart"].forEach(ev =>
+  window.addEventListener(ev, () => {
+    const a = ensureNotifAudio(); if(a){ try{ a.load(); }catch(e){} }
+  }, { passive: true }));
+function playNotifSound(){
+  try{
+    if(state.settings && state.settings.dingSound === false) return;
+    const a = ensureNotifAudio(); if(!a) return;
+    try{ a.pause(); a.currentTime = 0; }catch(e){}
+    const p = a.play(); if(p && p.catch) p.catch(()=>{});
+  }catch(e){ /* suara gagal: abaikan — transaksi tetap berjalan */ }
+}
+let payBannerTimer = null;
+function hidePayBanner(){
+  const el = $("payBanner"); if(el) el.classList.remove("show");
+  if(payBannerTimer){ clearTimeout(payBannerTimer); payBannerTimer = null; }
+}
+function showPayBanner(kind, tx){
+  const el = $("payBanner"); if(!el || !tx) return;
+  const metodeLabel = txMetode(tx) === "qris" ? "QRIS" : "Tunai";
+  if(kind === "arrival"){
+    $("payBannerTitle").textContent = "📥 Penjualan masuk";
+    $("payBannerSub").textContent = "dari Kasir · " + metodeLabel + (tx.tes ? " · 🧪 TES" : "");
+    $("payBannerChange").style.display = "none";
+  } else {
+    $("payBannerTitle").textContent = "✅ Pembayaran diterima";
+    $("payBannerSub").textContent = metodeLabel;
+    if(txMetode(tx) === "tunai"){
+      $("payBannerChangeVal").textContent = rp(Math.max(0, (tx.bayar || 0) - tx.total));
+      $("payBannerChange").style.display = "block";
+    } else {
+      $("payBannerChange").style.display = "none";
+    }
+  }
+  $("payBannerAmount").textContent = rp(tx.total);
+  el.classList.remove("show"); void el.offsetWidth; el.classList.add("show");
+  if(payBannerTimer) clearTimeout(payBannerTimer);
+  payBannerTimer = setTimeout(hidePayBanner, 5500);
+}
+$("payBanner").addEventListener("click", hidePayBanner);
 
 /* ---------- PIN (SHA-256 via SubtleCrypto) ---------- */
 async function hashPin(pin){
@@ -1757,6 +1866,12 @@ function completeSale(metode, bayar){
     + (isKasir ? " • Status: ⏳ menunggu terkirim ke pemilik" : "");
   $("btnWaAfter").href = waLink(tx);
   $("successBox").classList.add("show");
+  // v4.0: layar sukses pembayaran + ka-ching di perangkat penjual ini.
+  // Untuk QRIS, completeSale hanya berjalan dari tombol "Pembayaran
+  // Diterima" (konfirmasi kasir di overlay) — tidak ada pencatatan
+  // sebelum itu.
+  showPayBanner("checkout", tx);
+  playNotifSound();
   toast("Transaksi tersimpan ✅");
   return tx;
 }
@@ -1782,12 +1897,16 @@ function openQrisOverlay(){
   if(img){
     $("qrisImg").src = img; $("qrisImg").style.display = "block";
     $("qrisNoImg").style.display = "none";
-    $("btnQrisConfirm").textContent = "✅ Pembayaran Diterima";
   } else {
     $("qrisImg").removeAttribute("src"); $("qrisImg").style.display = "none";
     $("qrisNoImg").style.display = "block";
-    $("btnQrisConfirm").textContent = "📝 Catat sebagai QRIS";
   }
+  // Satu label untuk dua keadaan (v4.0): tombol ini KONFIRMASI KASIR —
+  // ditekan sesudah pelanggan menunjukkan pembayaran berhasil di HP-nya.
+  // Aplikasi tidak mendeteksi pembayaran QRIS secara otomatis (QRIS kafe
+  // statis, tanpa koneksi bank/gateway), jadi penjualan TIDAK dicatat
+  // sebelum tombol ini diketuk; tombol Batal menutup tanpa mencatat apa pun.
+  $("btnQrisConfirm").textContent = "Pembayaran Diterima";
   $("qrisOverlay").classList.add("show");
 }
 function closeQrisOverlay(){ $("qrisOverlay").classList.remove("show"); }
@@ -2330,6 +2449,7 @@ function renderSettings(){
   renderQrisSetting();
   renderAccountsSettings();
   renderTestModeSetting();
+  renderDingSetting();
   if($("setRole")){
     $("setRole").value = (state.sync && state.sync.role) || "";
     const srb = $("setRoleBadge");
@@ -2400,6 +2520,8 @@ $("btnImport").addEventListener("click", ()=>{
         state.settings.testMode = true;
         state.transactions.forEach(t=>{ t.tes = true; });
       }
+      // Cadangan ≤v3.9 belum mengenal suara notifikasi (v4.0 → menyala).
+      if(typeof state.settings.dingSound !== "boolean") state.settings.dingSound = true;
       saveState();
       if(typeof initSync === "function") initSync();
       if(typeof renderSyncUI === "function") renderSyncUI();
@@ -2438,6 +2560,27 @@ $("testModeToggle").addEventListener("change", e=>{
   saveState();
   renderTestModeSetting(); renderHeader(); renderRiwayat();
   toast(want ? "Mode Tes AKTIF 🧪 — penjualan ditandai TES" : "Mode Tes MATI — penjualan sekarang ASLI ✅");
+});
+
+/* ---------- suara notifikasi pembayaran (v4.0) ----------
+   Saklar settings.dingSound (bawaan menyala; migrasi di loadState +
+   jalur pulih cadangan). Lokal per perangkat — tidak ikut sinkron,
+   sama seperti Mode Tes. Mematikan hanya membungkam bunyi; baner
+   "Pembayaran diterima" / "Penjualan masuk" tetap tampil. */
+function renderDingSetting(){
+  const tgl = $("dingToggle"); if(!tgl) return;
+  const on = !(state.settings && state.settings.dingSound === false);
+  tgl.checked = on;
+  $("dingStatus").textContent = on
+    ? "MENYALA — ka-ching berbunyi saat pembayaran diterima / penjualan masuk"
+    : "MATI — hanya baner, tanpa bunyi";
+}
+$("dingToggle").addEventListener("change", e=>{
+  state.settings.dingSound = !!e.target.checked;
+  saveState();
+  renderDingSetting();
+  if(state.settings.dingSound) playNotifSound(); // bunyi contoh saat dinyalakan
+  toast(state.settings.dingSound ? "Suara notifikasi MENYALA 🔔" : "Suara notifikasi MATI 🔕");
 });
 
 /* ---------- mulai bersih: hapus data TES saja (v3.5, disempurnakan v3.6) ----------
@@ -2968,7 +3111,11 @@ function handleSyncMessage(topic, text){
     saveState(); // ikut menerbitkan ulang katalog (stok terbaru) via maybePublishCatalog
     publishAck(sale.id);
     renderHeader(); renderKasir(); renderRiwayat(); renderAdminMenu();
-    toast("📥 Penjualan masuk dari kasir: " + rp(tx.total));
+    // v4.0: baner + ka-ching penjualan masuk. Titik ini hanya tercapai
+    // untuk id yang BARU pertama kali diterima — duplikat/kiriman ulang
+    // sudah berhenti di cabang kirim-ulang-ACK di atas, jadi tepat 1x.
+    showPayBanner("arrival", tx);
+    playNotifSound();
     return;
   }
 

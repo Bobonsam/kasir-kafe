@@ -1,10 +1,11 @@
 /* Kasir Kafe Mandiri — service worker: cache app shell untuk offline + installable.
    Semua path relatif terhadap lokasi sw.js ini (aman di subpath GitHub Pages). */
-const CACHE_NAME = "kasir-kafe-v22";
+const CACHE_NAME = "kasir-kafe-v23";
 const APP_SHELL = [
   "./",
   "./index.html",
   "./bg-splash.webp",
+  "./notif-kaching.mp3",
   "./manifest.webmanifest",
   "./icon-192.png",
   "./icon-512.png"
