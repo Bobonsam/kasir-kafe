@@ -2199,7 +2199,7 @@ function metodeChipHtml(tx){
 function txCardHtml(tx){
   return `
     <div class="tx">
-      <div class="thead"><span>${fmtTime(tx.ts)} WIB</span><span>${rp(tx.total)}</span></div>
+      <div class="thead"><span>${fmtDateShort(new Date(tx.ts))} · ${fmtTime(tx.ts)} WIB</span><span>${rp(tx.total)}</span></div>
       <div class="tmeta">${tx.meja ? "Meja "+esc(tx.meja)+" • " : ""}${tx.items.reduce((a,i)=>a+i.qty,0)} item</div>
       <div class="titems">${tx.items.map(it=>esc(it.nama)+" ×"+it.qty).join(", ")}</div>
       ${txMetode(tx) === "qris"
