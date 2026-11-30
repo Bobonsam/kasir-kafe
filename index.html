@@ -1620,6 +1620,7 @@ function loadState(){
     // baru yang tersedia, isinya persis seperti sebelumnya). Ditulis balik
     // seperti migrasi v3.6 supaya persisten, bukan hanya di memori.
     if(!Array.isArray(s.expTombstones)) s.expTombstones = [];
+    if(!Array.isArray(s.txTombstones)) s.txTombstones = [];
     if(!Array.isArray(s.expenses)){
       s.expenses = [];
       try{ localStorage.setItem(LS_KEY, JSON.stringify(s)); }catch(e){}
@@ -2392,6 +2393,20 @@ function deleteExpense(id){
   renderHeader(); renderRiwayat();
   toast("Pengeluaran dihapus");
 }
+function addTxTombstone(id){
+  if(!Array.isArray(state.txTombstones)) state.txTombstones = [];
+  if(!state.txTombstones.includes(id)){
+    state.txTombstones.push(id);
+    if(state.txTombstones.length > 300)
+      state.txTombstones = state.txTombstones.slice(-300);
+  }
+}
+/* Hapus salinan retained penjualan di broker (payload kosong retained =
+   perintah MQTT standar untuk menghapus pesan retained topik itu). */
+function clearRetainedSale(id){
+  if(!mqttClient || !syncPrefix) return;
+  try{ mqttClient.publish(syncPrefix + "/sales/" + id, "", { qos:1, retain:true }); }catch(e){}
+}
 function addExpTombstone(id){
   if(!Array.isArray(state.expTombstones)) state.expTombstones = [];
   if(!state.expTombstones.includes(id)){
@@ -3077,6 +3092,12 @@ $("btnWipeTx").addEventListener("click", ()=>{
   if(!n){ toast("Tidak ada data tes di perangkat ini — tidak ada yang perlu dihapus."); return; }
   if(!confirm("Hapus SEMUA data TES di perangkat ini (" + n + " transaksi bertanda TES)?\n\nYang DIHAPUS: hanya transaksi bertanda TES di perangkat ini, termasuk penjualan masuk dari kasir yang bertanda TES.\n\nYang TIDAK dihapus: penjualan ASLI (bukan tes) tetap utuh, begitu juga menu & stok, nama kafe, PIN, akun masuk, kode QRIS, peran perangkat & kode toko.")) return;
   if(!confirm("Sekali lagi: penghapusan data TES ini TIDAK bisa dibatalkan — data tes di perangkat ini hilang permanen. Lanjutkan?")) return;
+  // v4.4 (bug bangkit-lagi, laporan bobon 17:10): penghapusan dibuat
+  // PERMANEN — setiap id yang dihapus dicatat sebagai batu nisan
+  // persisten + salinan retained-nya di broker dibersihkan. Tanpa ini,
+  // salinan retained penjualan TES era lama terkirim ulang setiap
+  // aplikasi tersambung dan entri yang sudah dihapus bangkit lagi.
+  testTx.forEach(t=>{ addTxTombstone(t.id); clearRetainedSale(t.id); });
   state.transactions = state.transactions.filter(t=>t.tes !== true);
   cart = {};
   saveState();
@@ -3514,7 +3535,8 @@ function republishPendingSales(){
   });
   if(promoted) saveState();
   state.transactions
-    .filter(t=>t.origin === role && t.status === "menunggu" && t.tes !== true)
+    .filter(t=>t.origin === role && t.status === "menunggu" && t.tes !== true
+      && !(state.txTombstones || []).includes(t.id))
     .forEach(t=>publishSale(t));
 }
 
@@ -3630,6 +3652,14 @@ function handleSyncMessage(topic, text){
     // v4.4: penjualan mengalir DUA ARAH — cabang ini jalan di kedua peran.
     let sale; try{ sale = JSON.parse(text); }catch(e){ return; }
     if(!sale || !sale.id || !Array.isArray(sale.items)) return;
+    if((state.txTombstones || []).includes(sale.id)){
+      // Penjualan ini sudah DIHAPUS di perangkat ini (mis. data TES yang
+      // dibersihkan) — salinan retained/kiriman ulang dari perangkat lain
+      // dijatuhkan, JANGAN disimpan lagi. Tetap di-ACK supaya pengirim
+      // berhenti menerbitkan ulang.
+      publishAck(sale.id);
+      return;
+    }
     const knownTx = state.transactions.find(t=>t.id === sale.id);
     if(knownTx){
       // Sudah dikenal. Kirim ulang ACK HANYA bila salinan kami berstatus
