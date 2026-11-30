@@ -1619,6 +1619,7 @@ function loadState(){
     // menu/transaksi TIDAK disentuh — menu lama hanya "mendapat" kategori
     // baru yang tersedia, isinya persis seperti sebelumnya). Ditulis balik
     // seperti migrasi v3.6 supaya persisten, bukan hanya di memori.
+    if(!Array.isArray(s.expTombstones)) s.expTombstones = [];
     if(!Array.isArray(s.expenses)){
       s.expenses = [];
       try{ localStorage.setItem(LS_KEY, JSON.stringify(s)); }catch(e){}
@@ -2382,9 +2383,22 @@ function deleteExpense(id){
     msg += "\n\nStok tidak ikut dikurangi — sesuaikan di Menu bila perlu.";
   if(!confirm(msg)) return;
   state.expenses = state.expenses.filter(x=>x.id!==id);
+  // v4.4: hapus ikut tersinkron (penegasan cakupan penuh bobon 17:07) —
+  // catat batu nisan (tombstone) + terbitkan, supaya salinan di perangkat
+  // seberang ikut terhapus dan angka semua perangkat tetap identik.
+  addExpTombstone(id);
   saveState();
+  if(typeof publishExpDel === "function") publishExpDel(id);
   renderHeader(); renderRiwayat();
   toast("Pengeluaran dihapus");
+}
+function addExpTombstone(id){
+  if(!Array.isArray(state.expTombstones)) state.expTombstones = [];
+  if(!state.expTombstones.includes(id)){
+    state.expTombstones.push(id);
+    if(state.expTombstones.length > 300)
+      state.expTombstones = state.expTombstones.slice(-300);
+  }
 }
 
 /* ---------- laporan mingguan + bulanan (lampiran .txt) ----------
@@ -3451,8 +3465,16 @@ function publishExpense(exp){
 }
 function republishPendingExpenses(){
   allExpenses()
-    .filter(e=>e.status === "menunggu")
+    .filter(e=>e.status === "menunggu" && !(state.expTombstones || []).includes(e.id))
     .forEach(e=>publishExpense(e));
+  // Batu nisan hapus-pengeluaran ikut diterbitkan ulang (retained +
+  // idempoten): perangkat yang baru menyala tetap menerima hapusan walau
+  // pesan retained-nya tertinggal.
+  (state.expTombstones || []).forEach(id=>publishExpDel(id));
+}
+function publishExpDel(id){
+  if(!mqttClient || !syncPrefix) return;
+  try{ mqttClient.publish(syncPrefix + "/expdel/" + id, "1", { qos:1, retain:true }); }catch(e){}
 }
 
 /* ---------- kehadiran (presence) ----------
@@ -3638,6 +3660,12 @@ function handleSyncMessage(topic, text){
     // Pengeluaran dari perangkat seberang (dua arah — lihat publishExpense).
     let ex; try{ ex = JSON.parse(text); }catch(e){ return; }
     if(!ex || !ex.id) return;
+    if((state.expTombstones || []).includes(ex.id)){
+      // Pengeluaran ini sudah DIHAPUS di perangkat lain (batu nisannya
+      // tiba lebih dulu / catatan ini kiriman retained lama) — jangan
+      // dihidupkan lagi.
+      return;
+    }
     const known = allExpenses().find(x=>x.id === ex.id);
     if(known){
       // Sudah pernah diterima. Kirim ulang ACK HANYA bila salinan kami
@@ -3672,6 +3700,25 @@ function handleSyncMessage(topic, text){
     publishAck(exp.id);
     renderHeader(); renderKasir(); renderRiwayat(); renderAdminMenu();
     toast("💸 Pengeluaran masuk dari " + (exp.origin === "kasir" ? "Kasir" : "Pemilik"));
+    return;
+  }
+
+  if(rest.indexOf("expdel/") === 0){
+    // Hapus pengeluaran dari perangkat seberang (v4.4): salinan setempat
+    // ikut dihapus — stok TIDAK dikembalikan, aturan yang sama persis
+    // dengan hapus setempat. Batu nisan dicatat walau catatannya tidak
+    // ada di sini, supaya kiriman retained yang terlambat tidak
+    // menghidupkannya lagi.
+    const delId = rest.slice(7);
+    if(!delId) return;
+    const had = allExpenses().some(x=>x.id === delId);
+    if(had) state.expenses = state.expenses.filter(x=>x.id !== delId);
+    addExpTombstone(delId);
+    saveState();
+    if(had){
+      renderHeader(); renderKasir(); renderRiwayat();
+      toast("💸 Pengeluaran dihapus di perangkat lain — ikut terhapus di sini");
+    }
     return;
   }
 
@@ -3736,7 +3783,7 @@ async function initSync(){
       // lama menerbitkan ulang meta saat pemilik lain baru datang.
       // v4.3: pemilik juga berlangganan expenses/+ (pengeluaran kasir) dan
       // ack/+ (balasan kasir untuk pengeluaran pemilik).
-      client.subscribe([syncPrefix + "/sales/+", syncPrefix + "/cashier-online", syncPrefix + "/catalog", syncPrefix + "/owner-online", syncPrefix + "/expenses/+", syncPrefix + "/ack/+"], { qos:1 });
+      client.subscribe([syncPrefix + "/sales/+", syncPrefix + "/cashier-online", syncPrefix + "/catalog", syncPrefix + "/owner-online", syncPrefix + "/expenses/+", syncPrefix + "/ack/+", syncPrefix + "/expdel/+"], { qos:1 });
       publishCatalogNow();
       // v4.4: pemilik juga menerbitkan ulang penjualan yang belum ter-ACK
       // saat tersambung (kasir mungkin sudah menunggu lebih dulu).
@@ -3750,7 +3797,7 @@ async function initSync(){
     } else if(role === "kasir"){
       // v4.3: kasir juga berlangganan expenses/+ (pengeluaran pemilik).
       // v4.4: kasir juga berlangganan sales/+ (penjualan pemilik — dua arah).
-      client.subscribe([syncPrefix + "/catalog", syncPrefix + "/ack/+", syncPrefix + "/owner-online", syncPrefix + "/expenses/+", syncPrefix + "/sales/+"], { qos:1 });
+      client.subscribe([syncPrefix + "/catalog", syncPrefix + "/ack/+", syncPrefix + "/owner-online", syncPrefix + "/expenses/+", syncPrefix + "/sales/+", syncPrefix + "/expdel/+"], { qos:1 });
       // Umumkan kehadiran: pemilik yang sedang tersambung akan menerbitkan
       // ulang katalog terbarunya untuk perangkat ini.
       publishPresence("cashier-online");
