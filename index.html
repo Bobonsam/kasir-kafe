@@ -1602,7 +1602,7 @@ function loadState(){
     }
     // Migrasi v2.9: kunci sesi (perangkat lama belum punya → tidak terkunci).
     if(!("sessionLocked" in s)) s.sessionLocked = false;
-    s.transactions.forEach(t=>{ if(!t.origin) t.origin = "local"; if(!t.status) t.status = "local"; if(!t.metode) t.metode = "tunai"; });
+    s.transactions.forEach(t=>{ if(!t.origin) t.origin = "local"; if(!t.status) t.status = "local"; if(!t.metode) t.metode = "tunai"; if(t.tes && t.status === "menunggu") t.status = "local"; });
     // Migrasi v3.6 (Mode Tes): perangkat yang naik dari ≤v3.5 belum punya
     // settings.testMode. Aturan bobon (30 Nov 2026): SEMUA yang tercatat
     // sejauh ini adalah data tes — jadi mode tes dinyalakan dan seluruh
@@ -1718,7 +1718,7 @@ function showPayBanner(kind, tx){
   const metodeLabel = txMetode(tx) === "qris" ? "QRIS" : "Tunai";
   if(kind === "arrival"){
     $("payBannerTitle").textContent = "📥 Penjualan masuk";
-    $("payBannerSub").textContent = "dari Kasir · " + metodeLabel + (tx.tes ? " · 🧪 TES" : "");
+    $("payBannerSub").textContent = "dari " + (tx.origin === "pemilik" ? "Pemilik" : "Kasir") + " · " + metodeLabel + (tx.tes ? " · 🧪 TES" : "");
     $("payBannerChange").style.display = "none";
   } else {
     $("payBannerTitle").textContent = "✅ Pembayaran diterima";
@@ -1999,8 +1999,9 @@ function waLink(tx){ return "https://wa.me/?text=" + encodeURIComponent(receiptT
 
 /* ---------- checkout ---------- */
 /* Satu-satunya jalur menyelesaikan penjualan, dipakai tunai maupun QRIS:
-   stok berkurang, transaksi tersimpan dengan metodenya, penjualan kasir
-   diterbitkan ke pemilik, keranjang dikosongkan, metode kembali ke tunai. */
+   stok berkurang, transaksi tersimpan dengan metodenya, penjualan (kedua
+   peran, v4.4) diterbitkan ke perangkat seberang, keranjang dikosongkan,
+   metode kembali ke tunai. */
 function completeSale(metode, bayar){
   const total = cartTotal(); if(total<=0) return null;
   const items = [];
@@ -2009,20 +2010,24 @@ function completeSale(metode, bayar){
     items.push({ id:m.id, nama:m.nama, harga:m.harga, qty:cart[id] });
     m.stok = Math.max(0, m.stok - cart[id]);
   }
-  const isKasir = !!(state.sync && state.sync.role === "kasir");
+  const role = state.sync ? state.sync.role : null;
+  const isKasir = role === "kasir";
   const tx = {
     id: uid(), ts: Date.now(),
     meja: $("mejaInput").value.trim(),
     items, total, bayar,
     metode: metode === "qris" ? "qris" : "tunai",
     tes: testModeOn(),
-    origin: isKasir ? "kasir" : "local",
-    status: isKasir ? "menunggu" : "local"
+    origin: isKasir ? "kasir" : (role === "pemilik" ? "pemilik" : "local"),
+    // v4.4: penjualan sinkron DUA ARAH (seperti pengeluaran) — kedua peran
+    // menunggu ACK pihak seberang. Penjualan TES tidak pernah diterbitkan:
+    // data tes tinggal di perangkat pencatatnya (status "local").
+    status: testModeOn() ? "local" : (role ? "menunggu" : "local")
   };
   state.transactions.push(tx);
   saveState();
-  // Perangkat kasir: kirim penjualan ke pemilik lewat sinkronisasi.
-  if(isKasir && typeof publishSale === "function") publishSale(tx);
+  // Kedua peran: kirim penjualan ke perangkat seberang lewat sinkronisasi.
+  if(!tx.tes && role && typeof publishSale === "function") publishSale(tx);
   cart = {};
   $("mejaInput").value = ""; $("bayarInput").value = "";
   payMethod = "tunai"; renderPayMethod();
@@ -2030,7 +2035,9 @@ function completeSale(metode, bayar){
   $("successDetail").textContent = (tx.metode === "qris"
     ? "Total "+rp(tx.total)+" • Bayar: QRIS"
     : "Total "+rp(tx.total)+" • Bayar "+rp(tx.bayar)+" • Kembalian "+rp(tx.bayar-tx.total))
-    + (isKasir ? " • Status: ⏳ menunggu terkirim ke pemilik" : "");
+    + (!tx.tes && tx.status === "menunggu"
+      ? " • Status: ⏳ menunggu terkirim ke " + (isKasir ? "pemilik" : "kasir")
+      : "");
   $("btnWaAfter").href = waLink(tx);
   $("successBox").classList.add("show");
   // v4.0: layar sukses pembayaran + ka-ching di perangkat penjual ini.
@@ -2171,6 +2178,13 @@ function txStatusChip(tx){
     if(role === "pemilik") return `<span class="statuschip in">📥 Dari Kasir</span>`;
     if(role === "kasir") return tx.status === "terkirim"
       ? `<span class="statuschip sent">✅ Terkirim ke pemilik</span>`
+      : `<span class="statuschip wait">⏳ Menunggu terkirim</span>`;
+    return "";
+  }
+  if(tx.origin === "pemilik"){
+    if(role === "kasir") return `<span class="statuschip in">📥 Dari Pemilik</span>`;
+    if(role === "pemilik") return tx.status === "terkirim"
+      ? `<span class="statuschip sent">✅ Terkirim ke kasir</span>`
       : `<span class="statuschip wait">⏳ Menunggu terkirim</span>`;
     return "";
   }
@@ -3405,7 +3419,8 @@ function publishSale(tx){
     id: tx.id, ts: tx.ts, meja: tx.meja || "",
     items: tx.items, total: tx.total, bayar: tx.bayar,
     metode: tx.metode === "qris" ? "qris" : "tunai",
-    tes: tx.tes === true
+    tes: tx.tes === true,
+    origin: tx.origin === "pemilik" ? "pemilik" : "kasir"
   });
   try{ mqttClient.publish(syncPrefix + "/sales/" + tx.id, payload, { qos:1, retain:true }); }catch(e){}
 }
@@ -3454,8 +3469,10 @@ function publishPresence(topic){
   try{ mqttClient.publish(syncPrefix + "/" + topic, "1", { qos:1, retain:false }); }catch(e){}
 }
 function republishPendingSales(){
+  const role = state.sync ? state.sync.role : null;
+  if(!role) return;
   state.transactions
-    .filter(t=>t.origin === "kasir" && t.status !== "terkirim")
+    .filter(t=>t.origin === role && t.status === "menunggu" && t.tes !== true)
     .forEach(t=>publishSale(t));
 }
 
@@ -3488,8 +3505,10 @@ function handleSyncMessage(topic, text){
 
   if(rest === "cashier-online" && role === "pemilik"){
     // Kasir baru saja tersambung — kirim katalog terbaru sekarang juga,
-    // plus kirim ulang pengeluaran pemilik yang belum ter-ACK kasir.
+    // plus kirim ulang penjualan + pengeluaran pemilik yang belum
+    // ter-ACK kasir (penjualan dua arah sejak v4.4).
     publishCatalogNow();
+    republishPendingSales();
     republishPendingExpenses();
     return;
   }
@@ -3506,6 +3525,7 @@ function handleSyncMessage(topic, text){
     // di v3.3 tidak ada yang menanggapi pemilik yang baru datang),
     // plus kirim ulang pengeluaran yang belum ter-ACK.
     publishCatalogNow();
+    republishPendingSales();
     republishPendingExpenses();
     return;
   }
@@ -3564,12 +3584,20 @@ function handleSyncMessage(topic, text){
     return;
   }
 
-  if(rest.indexOf("sales/") === 0 && role === "pemilik"){
+  if(rest.indexOf("sales/") === 0){
+    // v4.4: penjualan mengalir DUA ARAH — cabang ini jalan di kedua peran.
     let sale; try{ sale = JSON.parse(text); }catch(e){ return; }
     if(!sale || !sale.id || !Array.isArray(sale.items)) return;
-    if(state.transactions.some(t=>t.id === sale.id)){
-      // Sudah pernah diterima — kirim ulang ACK (mungkin ACK sebelumnya hilang).
-      publishAck(sale.id);
+    const knownTx = state.transactions.find(t=>t.id === sale.id);
+    if(knownTx){
+      // Sudah dikenal. Kirim ulang ACK HANYA bila salinan kami berstatus
+      // "terkirim" (= catatan ini memang datang dari perangkat lain; ACK
+      // sebelumnya mungkin hilang). Salinan "menunggu"/"local" adalah
+      // catatan BUATAN SENDIRI yang memantul balik lewat langganan topik
+      // yang sama — meng-ACK-nya berarti menandai terkirim tanpa pihak
+      // seberang pernah menerima. Abaikan. (Pola yang sama seperti
+      // pengeluaran v4.3.)
+      if(knownTx.status === "terkirim") publishAck(sale.id);
       return;
     }
     const tx = {
@@ -3578,13 +3606,23 @@ function handleSyncMessage(topic, text){
       bayar: (sale.bayar == null ? (sale.total || 0) : sale.bayar),
       metode: sale.metode === "qris" ? "qris" : "tunai",
       tes: sale.tes === true,
-      origin: "kasir", status: "terkirim"
+      origin: sale.origin === "pemilik" ? "pemilik" : "kasir",
+      status: "terkirim"
     };
     state.transactions.push(tx);
-    sale.items.forEach(it=>{
-      const m = state.menu.find(x=>x.id === it.id);
-      if(m) m.stok = Math.max(0, m.stok - it.qty);
-    });
+    // Stok di penerima: hanya PEMILIK yang mengurangi stok setempat saat
+    // menerima penjualan. Pemilik adalah sumber katalog — pengurangan di
+    // sini adalah satu-satunya jalur stok penjualan kasir masuk katalog.
+    // KASIR tidak mengurangi stok untuk penjualan pemilik: stoknya tiba
+    // lewat katalog pemilik yang diterbitkan ulang sesudah penjualan itu
+    // (mengurangi di sini juga = berkurang dua kali). Pola yang sama
+    // seperti restok pengeluaran v4.3.
+    if(role === "pemilik"){
+      sale.items.forEach(it=>{
+        const m = state.menu.find(x=>x.id === it.id);
+        if(m) m.stok = Math.max(0, m.stok - it.qty);
+      });
+    }
     saveState(); // ikut menerbitkan ulang katalog (stok terbaru) via maybePublishCatalog
     publishAck(sale.id);
     renderHeader(); renderKasir(); renderRiwayat(); renderAdminMenu();
@@ -3639,14 +3677,16 @@ function handleSyncMessage(topic, text){
 
   if(rest.indexOf("ack/") === 0){
     const id = rest.slice(4);
-    // ACK penjualan: hanya kasir yang menunggu ACK penjualan (dari pemilik).
-    if(role === "kasir"){
+    // ACK penjualan: sejak v4.4 KEDUA peran menunggu ACK penjualan
+    // (penjualan dua arah). Hanya penjualan BUATAN SENDIRI yang ditandai —
+    // salinan "terkirim" dari pihak seberang tidak berubah.
+    {
       const tx = state.transactions.find(t=>t.id === id);
-      if(tx && tx.status !== "terkirim"){
+      if(tx && tx.origin === role && tx.status === "menunggu"){
         tx.status = "terkirim";
         saveState();
         renderRiwayat(); renderHeader();
-        toast("✅ Penjualan terkirim ke pemilik");
+        toast("✅ Penjualan terkirim ke " + (role === "kasir" ? "pemilik" : "kasir"));
         return;
       }
     }
@@ -3698,6 +3738,9 @@ async function initSync(){
       // ack/+ (balasan kasir untuk pengeluaran pemilik).
       client.subscribe([syncPrefix + "/sales/+", syncPrefix + "/cashier-online", syncPrefix + "/catalog", syncPrefix + "/owner-online", syncPrefix + "/expenses/+", syncPrefix + "/ack/+"], { qos:1 });
       publishCatalogNow();
+      // v4.4: pemilik juga menerbitkan ulang penjualan yang belum ter-ACK
+      // saat tersambung (kasir mungkin sudah menunggu lebih dulu).
+      republishPendingSales();
       // Umumkan kehadiran: kasir yang sedang tersambung akan mengirim ulang
       // penjualan yang belum ter-ACK (retained tidak diandalkan, lihat di atas).
       publishPresence("owner-online");
@@ -3706,7 +3749,8 @@ async function initSync(){
       republishPendingExpenses();
     } else if(role === "kasir"){
       // v4.3: kasir juga berlangganan expenses/+ (pengeluaran pemilik).
-      client.subscribe([syncPrefix + "/catalog", syncPrefix + "/ack/+", syncPrefix + "/owner-online", syncPrefix + "/expenses/+"], { qos:1 });
+      // v4.4: kasir juga berlangganan sales/+ (penjualan pemilik — dua arah).
+      client.subscribe([syncPrefix + "/catalog", syncPrefix + "/ack/+", syncPrefix + "/owner-online", syncPrefix + "/expenses/+", syncPrefix + "/sales/+"], { qos:1 });
       // Umumkan kehadiran: pemilik yang sedang tersambung akan menerbitkan
       // ulang katalog terbarunya untuk perangkat ini.
       publishPresence("cashier-online");
