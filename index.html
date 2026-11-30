@@ -1098,7 +1098,9 @@
 
     <div class="setbox danger">
       <h3>Zona Berbahaya</h3>
-      <p class="desc">Hapus SEMUA data dan kembalikan aplikasi seperti baru (menu contoh awal, nama kafe bawaan, PIN dihapus). Tindakan ini tidak bisa dibatalkan.</p>
+      <p class="desc"><b>Mulai bersih</b> (mis. sesudah masa coba, sebelum pemakaian sungguhan): hapus <b>semua riwayat transaksi di perangkat ini saja</b> — termasuk penjualan masuk dari kasir — supaya penghitung dan daftar penjualan kembali kosong. Menu &amp; stok, nama kafe, PIN, Kode Pemilik, kode QRIS, peran perangkat &amp; kode toko <b>tidak ikut terhapus</b>. Sesudah dihapus, aplikasi langsung bisa dipakai jualan lagi.</p>
+      <button class="btn btn-danger" id="btnWipeTx">🧹 Hapus Semua Data Transaksi (Mulai Bersih)</button>
+      <p class="desc" style="margin-top:16px;">Hapus SEMUA data dan kembalikan aplikasi seperti baru (menu contoh awal, nama kafe bawaan, PIN dihapus). Tindakan ini tidak bisa dibatalkan.</p>
       <button class="btn btn-danger" id="btnReset">🗑️ Reset Semua Data</button>
     </div>
   </section>
@@ -1744,15 +1746,21 @@ function txCardHtml(tx){
 }
 /* Kotak masuk pemilik: penjualan yang diterima dari perangkat kasir.
    Penjualan masuk disimpan sebagai transaksi origin "kasir" (ikut terhitung
-   di omzet harian), dan bagian ini menampilkannya sebagai daftar khusus. */
+   di omzet harian), dan bagian ini menampilkannya sebagai daftar khusus.
+   v3.5: daftar ini HANYA menampilkan penjualan masuk HARI INI — saringan
+   tanggal lokal yang sama dengan penghitung header (todayTx/isToday).
+   Sebelumnya saringannya hanya origin, jadi penjualan kemarin tetap tampil
+   di pagi berikutnya walau penghitung sudah nol (laporan bobon 30 Nov 2026).
+   Penjualan hari-hari sebelumnya TIDAK dihapus: tetap tersimpan penuh di
+   data transaksi dan terbaca lewat laporan mingguan/bulanan & cadangan. */
 function renderInbox(){
   const sec = $("inboxSection"); if(!sec) return;
   const isOwner = !!(state.sync && state.sync.role === "pemilik");
   sec.style.display = isOwner ? "block" : "none";
   if(!isOwner) return;
-  const masuk = state.transactions.filter(t=>t.origin==="kasir");
+  const masuk = state.transactions.filter(t=>t.origin==="kasir" && isToday(t.ts));
   if(!masuk.length){
-    $("inboxList").innerHTML = `<div class="cart-empty">Belum ada penjualan masuk dari kasir.</div>`;
+    $("inboxList").innerHTML = `<div class="cart-empty">Belum ada penjualan masuk hari ini.</div>`;
     return;
   }
   $("inboxList").innerHTML = [...masuk].reverse().slice(0,50).map(txCardHtml).join("");
@@ -2251,6 +2259,31 @@ $("btnImport").addEventListener("click", ()=>{
     }catch(e){ toast("Berkas cadangan tidak valid"); }
   };
   r.readAsText(f);
+});
+/* ---------- mulai bersih: hapus data transaksi saja (v3.5) ----------
+   Tab Pengaturan sendiri tergerbang PIN perangkat (gerbang yang sama
+   dengan semua tindakan Pengaturan lain, termasuk Reset penuh di bawah);
+   tindakan ini menambah konfirmasi ganda yang merinci cakupannya.
+   Yang dihapus HANYA state.transactions di perangkat ini — tidak ada
+   simpanan transaksi turunan lain (daftar Penjualan Masuk & penghitung
+   selalu diturunkan dari state.transactions saat render). Menu, stok,
+   settings (PIN, Kode Pemilik, QRIS, nama kafe) dan konfigurasi sinkron
+   (peran & kode toko) TIDAK disentuh. Catatan sinkron: penjualan yang
+   sudah ter-ACK tidak akan bangkit lagi dari kasir (kasir hanya mengirim
+   ulang yang belum ter-ACK); penjualan yang ACK-nya hilang bisa terkirim
+   ulang oleh kasir dan tercatat kembali dengan tanggal aslinya — dengan
+   saringan hari-ini v3.5, penjualan lama seperti itu tidak lagi tampil
+   di daftar Penjualan Masuk, hanya kembali ke data riwayat/laporan. */
+$("btnWipeTx").addEventListener("click", ()=>{
+  const n = state.transactions.length;
+  if(!n){ toast("Tidak ada data transaksi di perangkat ini."); return; }
+  if(!confirm("Hapus SEMUA data transaksi di perangkat ini (" + n + " transaksi)?\n\nYang DIHAPUS: seluruh riwayat transaksi di perangkat ini, termasuk penjualan masuk dari kasir. Penghitung hari ini, daftar Penjualan Masuk, dan laporan akan kembali kosong.\n\nYang TIDAK dihapus: menu & stok, nama kafe, PIN, Kode Pemilik, kode QRIS, peran perangkat & kode toko.")) return;
+  if(!confirm("Sekali lagi: penghapusan ini TIDAK bisa dibatalkan — data transaksi di perangkat ini hilang permanen. Lanjutkan?")) return;
+  state.transactions = [];
+  cart = {};
+  saveState();
+  renderHeader(); renderKasir(); renderRiwayat(); renderAdminMenu();
+  toast("Semua data transaksi dihapus — mulai bersih 🧹");
 });
 $("btnReset").addEventListener("click", ()=>{
   if(!confirm("Yakin reset SEMUA data? Menu, stok, transaksi, dan PIN akan dihapus dan kembali seperti baru.")) return;
